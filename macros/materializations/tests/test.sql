@@ -4,44 +4,33 @@
   {% set limit = config.get('limit') %}
   {% set sql_header = config.get('sql_header') if flags.REQUIRE_SQL_HEADER_IN_TEST_CONFIGS else none %}
 
-  {% set raw_pre_hooks = config.get('pre_hook') %}
-  {% if raw_pre_hooks is none and model.get('config') is mapping %}
-      {% set raw_pre_hooks = model['config'].get('pre_hook', model['config'].get('pre-hook')) %}
+  {% set meta = config.get('meta') %}
+  {% if meta is none and model.get('config') is mapping %}
+      {% set meta = model['config'].get('meta') %}
   {% endif %}
-  {% if raw_pre_hooks is none and model.get('unrendered_config') is mapping %}
-      {% set raw_pre_hooks = model['unrendered_config'].get('pre_hook', model['unrendered_config'].get('pre-hook')) %}
-  {% endif %}
-
-  {% set raw_post_hooks = config.get('post_hook') %}
-  {% if raw_post_hooks is none and model.get('config') is mapping %}
-      {% set raw_post_hooks = model['config'].get('post_hook', model['config'].get('post-hook')) %}
-  {% endif %}
-  {% if raw_post_hooks is none and model.get('unrendered_config') is mapping %}
-      {% set raw_post_hooks = model['unrendered_config'].get('post_hook', model['unrendered_config'].get('post-hook')) %}
+  {% if meta is none and model.get('unrendered_config') is mapping %}
+      {% set meta = model['unrendered_config'].get('meta') %}
   {% endif %}
 
-  {% set raw_post_hooks_always = config.get('post_hook_always') %}
-  {% if raw_post_hooks_always is none and model.get('config') is mapping %}
-      {% set raw_post_hooks_always = model['config'].get('post_hook_always', model['config'].get('post-hook-always')) %}
-  {% endif %}
-  {% if raw_post_hooks_always is none and model.get('unrendered_config') is mapping %}
-      {% set raw_post_hooks_always = model['unrendered_config'].get('post_hook_always', model['unrendered_config'].get('post-hook-always')) %}
+  {% set package_meta = meta.get('dbt_data_test_hooks') if meta is mapping else none %}
+  {% set raw_pre_hooks = package_meta.get('pre_hook') if package_meta is mapping else none %}
+  {% if raw_pre_hooks is none and package_meta is mapping %}
+      {% set raw_pre_hooks = package_meta.get('pre-hook') %}
   {% endif %}
 
-  {% set raw_post_hooks_on_pass = config.get('post_hook_on_pass') %}
-  {% if raw_post_hooks_on_pass is none and model.get('config') is mapping %}
-      {% set raw_post_hooks_on_pass = model['config'].get('post_hook_on_pass', model['config'].get('post-hook-on-pass')) %}
-  {% endif %}
-  {% if raw_post_hooks_on_pass is none and model.get('unrendered_config') is mapping %}
-      {% set raw_post_hooks_on_pass = model['unrendered_config'].get('post_hook_on_pass', model['unrendered_config'].get('post-hook-on-pass')) %}
+  {% set raw_post_hooks = package_meta.get('post_hook') if package_meta is mapping else none %}
+  {% if raw_post_hooks is none and package_meta is mapping %}
+      {% set raw_post_hooks = package_meta.get('post-hook') %}
   {% endif %}
 
-  {% set raw_post_hooks_on_fail = config.get('post_hook_on_fail') %}
-  {% if raw_post_hooks_on_fail is none and model.get('config') is mapping %}
-      {% set raw_post_hooks_on_fail = model['config'].get('post_hook_on_fail', model['config'].get('post-hook-on-fail')) %}
+  {% set raw_post_hooks_on_pass = package_meta.get('post_hook_on_pass') if package_meta is mapping else none %}
+  {% if raw_post_hooks_on_pass is none and package_meta is mapping %}
+      {% set raw_post_hooks_on_pass = package_meta.get('post-hook-on-pass') %}
   {% endif %}
-  {% if raw_post_hooks_on_fail is none and model.get('unrendered_config') is mapping %}
-      {% set raw_post_hooks_on_fail = model['unrendered_config'].get('post_hook_on_fail', model['unrendered_config'].get('post-hook-on-fail')) %}
+
+  {% set raw_post_hooks_on_fail = package_meta.get('post_hook_on_fail') if package_meta is mapping else none %}
+  {% if raw_post_hooks_on_fail is none and package_meta is mapping %}
+      {% set raw_post_hooks_on_fail = package_meta.get('post-hook-on-fail') %}
   {% endif %}
 
   {% set pre_hooks_ns = namespace(value=[]) %}
@@ -61,21 +50,19 @@
   {% set pre_hooks = pre_hooks_ns.value %}
 
   {% set post_hooks_always_ns = namespace(value=[]) %}
-  {% for raw_hooks in [raw_post_hooks, raw_post_hooks_always] %}
-      {% if raw_hooks is string %}
-          {% do post_hooks_always_ns.value.append(fromjson(make_hook_config(raw_hooks, true))) %}
-      {% elif raw_hooks is mapping %}
-          {% do post_hooks_always_ns.value.append({'sql': raw_hooks.get('sql'), 'transaction': raw_hooks.get('transaction', true)}) %}
-      {% elif raw_hooks is iterable %}
-          {% for hook in raw_hooks %}
-              {% if hook is string %}
-                  {% do post_hooks_always_ns.value.append(fromjson(make_hook_config(hook, true))) %}
-              {% elif hook is mapping %}
-                  {% do post_hooks_always_ns.value.append({'sql': hook.get('sql'), 'transaction': hook.get('transaction', true)}) %}
-              {% endif %}
-          {% endfor %}
-      {% endif %}
-  {% endfor %}
+  {% if raw_post_hooks is string %}
+      {% do post_hooks_always_ns.value.append(fromjson(make_hook_config(raw_post_hooks, true))) %}
+  {% elif raw_post_hooks is mapping %}
+      {% do post_hooks_always_ns.value.append({'sql': raw_post_hooks.get('sql'), 'transaction': raw_post_hooks.get('transaction', true)}) %}
+  {% elif raw_post_hooks is iterable %}
+      {% for hook in raw_post_hooks %}
+          {% if hook is string %}
+              {% do post_hooks_always_ns.value.append(fromjson(make_hook_config(hook, true))) %}
+          {% elif hook is mapping %}
+              {% do post_hooks_always_ns.value.append({'sql': hook.get('sql'), 'transaction': hook.get('transaction', true)}) %}
+          {% endif %}
+      {% endfor %}
+  {% endif %}
 
   {% set post_hooks_on_pass_ns = namespace(value=[]) %}
   {% if raw_post_hooks_on_pass is string %}

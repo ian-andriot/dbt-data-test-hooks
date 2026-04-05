@@ -1,10 +1,10 @@
-{% macro create_primary_key(columns=none, relation=none, constraint_name=none) %}
-    {{ return(adapter.dispatch('create_primary_key', 'dbt_data_test_hooks')(columns, relation, constraint_name)) }}
+{% macro create_primary_key(columns=none, relation=none, constraint_name=none, rely=none) %}
+    {{ return(adapter.dispatch('create_primary_key', 'dbt_data_test_hooks')(columns, relation, constraint_name, rely)) }}
 {% endmacro %}
 
 
-{% macro create_unique(columns=none, relation=none, constraint_name=none) %}
-    {{ return(adapter.dispatch('create_unique', 'dbt_data_test_hooks')(columns, relation, constraint_name)) }}
+{% macro create_unique(columns=none, relation=none, constraint_name=none, rely=none) %}
+    {{ return(adapter.dispatch('create_unique', 'dbt_data_test_hooks')(columns, relation, constraint_name, rely)) }}
 {% endmacro %}
 
 
@@ -13,17 +13,17 @@
 {% endmacro %}
 
 
-{% macro create_foreign_key(columns=none, pk_relation=none, pk_columns=none, fk_relation=none, constraint_name=none) %}
-    {{ return(adapter.dispatch('create_foreign_key', 'dbt_data_test_hooks')(columns, pk_relation, pk_columns, fk_relation, constraint_name)) }}
+{% macro create_foreign_key(columns=none, pk_relation=none, pk_columns=none, fk_relation=none, constraint_name=none, rely=none) %}
+    {{ return(adapter.dispatch('create_foreign_key', 'dbt_data_test_hooks')(columns, pk_relation, pk_columns, fk_relation, constraint_name, rely)) }}
 {% endmacro %}
 
 
-{% macro default__create_primary_key(columns, relation=none, constraint_name=none) %}
+{% macro default__create_primary_key(columns, relation=none, constraint_name=none, rely=none) %}
     {{ exceptions.raise_compiler_error("create_primary_key is not implemented for adapter " ~ target.type) }}
 {% endmacro %}
 
 
-{% macro default__create_unique(columns, relation=none, constraint_name=none) %}
+{% macro default__create_unique(columns, relation=none, constraint_name=none, rely=none) %}
     {{ exceptions.raise_compiler_error("create_unique is not implemented for adapter " ~ target.type) }}
 {% endmacro %}
 
@@ -33,12 +33,12 @@
 {% endmacro %}
 
 
-{% macro default__create_foreign_key(columns, pk_relation, pk_columns, fk_relation=none, constraint_name=none) %}
+{% macro default__create_foreign_key(columns, pk_relation, pk_columns, fk_relation=none, constraint_name=none, rely=none) %}
     {{ exceptions.raise_compiler_error("create_foreign_key is not implemented for adapter " ~ target.type) }}
 {% endmacro %}
 
 
-{% macro duckdb__create_primary_key(columns, relation=none, constraint_name=none) %}
+{% macro duckdb__create_primary_key(columns, relation=none, constraint_name=none, rely=none) %}
     {% if relation is not none %}
         {% set target_relation = relation %}
     {% elif model.get('attached_node') and graph.nodes.get(model['attached_node']) %}
@@ -62,7 +62,7 @@
 {% endmacro %}
 
 
-{% macro duckdb__create_unique(columns, relation=none, constraint_name=none) %}
+{% macro duckdb__create_unique(columns, relation=none, constraint_name=none, rely=none) %}
     {% if relation is not none %}
         {% set target_relation = relation %}
     {% elif model.get('attached_node') and graph.nodes.get(model['attached_node']) %}
@@ -112,7 +112,7 @@
 {% endmacro %}
 
 
-{% macro duckdb__create_foreign_key(columns, pk_relation, pk_columns, fk_relation=none, constraint_name=none) %}
+{% macro duckdb__create_foreign_key(columns, pk_relation, pk_columns, fk_relation=none, constraint_name=none, rely=none) %}
     {% if fk_relation is not none %}
         {% set _child_relation = fk_relation %}
     {% elif model.get('attached_node') and graph.nodes.get(model['attached_node']) %}
@@ -141,7 +141,7 @@
 {% endmacro %}
 
 
-{% macro snowflake__create_primary_key(columns, relation=none, constraint_name=none) %}
+{% macro snowflake__create_primary_key(columns, relation=none, constraint_name=none, rely=none) %}
     {% if relation is not none %}
         {% set target_relation = relation %}
     {% elif model.get('attached_node') and graph.nodes.get(model['attached_node']) %}
@@ -161,12 +161,13 @@
     {% endif %}
     {% set resolved_name = constraint_name or (target_relation.identifier ~ "_" ~ (resolved_columns | join('_')) ~ "_PK") | upper %}
     {% set column_csv = resolved_columns | join(', ') %}
-    {% do run_query("alter table " ~ target_relation ~ " add constraint " ~ resolved_name ~ " primary key (" ~ column_csv ~ ")") %}
+    {% set rely_sql = " rely" if rely else "" %}
+    {% do run_query("alter table " ~ target_relation ~ " add constraint " ~ resolved_name ~ " primary key (" ~ column_csv ~ ")" ~ rely_sql) %}
     {{ return('') }}
 {% endmacro %}
 
 
-{% macro snowflake__create_unique(columns, relation=none, constraint_name=none) %}
+{% macro snowflake__create_unique(columns, relation=none, constraint_name=none, rely=none) %}
     {% if relation is not none %}
         {% set target_relation = relation %}
     {% elif model.get('attached_node') and graph.nodes.get(model['attached_node']) %}
@@ -186,7 +187,8 @@
     {% endif %}
     {% set resolved_name = constraint_name or (target_relation.identifier ~ "_" ~ (resolved_columns | join('_')) ~ "_UK") | upper %}
     {% set column_csv = resolved_columns | join(', ') %}
-    {% do run_query("alter table " ~ target_relation ~ " add constraint " ~ resolved_name ~ " unique (" ~ column_csv ~ ")") %}
+    {% set rely_sql = " rely" if rely else "" %}
+    {% do run_query("alter table " ~ target_relation ~ " add constraint " ~ resolved_name ~ " unique (" ~ column_csv ~ ")" ~ rely_sql) %}
     {{ return('') }}
 {% endmacro %}
 
@@ -216,7 +218,7 @@
 {% endmacro %}
 
 
-{% macro snowflake__create_foreign_key(columns, pk_relation, pk_columns, fk_relation=none, constraint_name=none) %}
+{% macro snowflake__create_foreign_key(columns, pk_relation, pk_columns, fk_relation=none, constraint_name=none, rely=none) %}
     {% if fk_relation is not none %}
         {% set child_relation = fk_relation %}
     {% elif model.get('attached_node') and graph.nodes.get(model['attached_node']) %}
@@ -247,6 +249,7 @@
     {% set resolved_name = constraint_name or (child_relation.identifier ~ "_" ~ (child_columns | join('_')) ~ "_FK") | upper %}
     {% set fk_csv = child_columns | join(', ') %}
     {% set pk_csv = resolved_pk_columns | join(', ') %}
-    {% do run_query("alter table " ~ child_relation ~ " add constraint " ~ resolved_name ~ " foreign key (" ~ fk_csv ~ ") references " ~ pk_relation ~ " (" ~ pk_csv ~ ")") %}
+    {% set rely_sql = " rely" if rely else "" %}
+    {% do run_query("alter table " ~ child_relation ~ " add constraint " ~ resolved_name ~ " foreign key (" ~ fk_csv ~ ") references " ~ pk_relation ~ " (" ~ pk_csv ~ ")" ~ rely_sql) %}
     {{ return('') }}
 {% endmacro %}

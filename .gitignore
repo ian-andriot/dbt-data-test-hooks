@@ -1,0 +1,13 @@
+logs/
+target/
+dbt_packages/
+dbt_modules/
+.pytest_cache/
+.venv/
+__pycache__/
+*.pyc
+*.duckdb
+integration_tests/.tmp/
+integration_tests/target/
+integration_tests/logs/
+

@@ -1,0 +1,13 @@
+name: dbt_data_test_hooks
+version: 0.1.0
+config-version: 2
+
+profile: dbt_data_test_hooks
+
+macro-paths: ["macros"]
+clean-targets:
+  - target
+  - dbt_packages
+  - logs
+  - integration_tests/.tmp
+

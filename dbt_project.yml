@@ -5,9 +5,13 @@ config-version: 2
 profile: dbt_data_test_hooks
 
 macro-paths: ["macros"]
+dispatch:
+  - macro_namespace: dbt
+    search_order: ["dbt_data_test_hooks", "dbt"]
+flags:
+  require_explicit_package_overrides_for_builtin_materializations: false
 clean-targets:
   - target
   - dbt_packages
   - logs
   - integration_tests/.tmp
-

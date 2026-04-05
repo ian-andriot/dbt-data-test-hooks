@@ -1,4 +1,3 @@
 select *
-from {{ ref('orders') }}
+from {{ ref('stg_orders') }}
 where status = 'returned'
-

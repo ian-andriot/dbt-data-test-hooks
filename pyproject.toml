@@ -1,0 +1,19 @@
+[project]
+name = "dbt-data-test-hooks"
+version = "0.1.0"
+description = "A dbt package that adds hook support to data tests."
+requires-python = ">=3.13,<3.14"
+dependencies = []
+
+[dependency-groups]
+dev = [
+  "dbt-duckdb>=1.9,<2.0",
+  "dbt-snowflake>=1.9,<2.0",
+  "pytest>=8.0,<9.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "snowflake: requires Snowflake credentials",
+]

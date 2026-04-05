@@ -7,7 +7,7 @@ dbt_modules/
 __pycache__/
 *.pyc
 *.duckdb
+.DS_Store
 integration_tests/.tmp/
 integration_tests/target/
 integration_tests/logs/
-

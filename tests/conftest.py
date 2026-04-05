@@ -24,7 +24,15 @@ class DbtResult:
 @pytest.fixture()
 def project_dir(tmp_path: Path) -> Path:
     destination = tmp_path / "project"
-    shutil.copytree(PROJECT_TEMPLATE, destination)
+    shutil.copytree(
+        PROJECT_TEMPLATE,
+        destination,
+        ignore=shutil.ignore_patterns("dbt_packages", "target", "logs", ".venv"),
+    )
+    (destination / "packages.yml").write_text(
+        f"packages:\n  - local: {ROOT}\n",
+        encoding="utf-8",
+    )
     return destination
 
 
@@ -128,4 +136,3 @@ def snowflake_dbt_runner(project_dir: Path, profiles_dir: Path):
         return result
 
     return run
-

@@ -6,6 +6,6 @@
     {% do run_query("delete from audit_log") %}
 {% endmacro %}
 
-{% macro insert_audit_log(event_name) %}
-    {% do run_query("insert into audit_log(event, node_name) values ('" ~ event_name ~ "', '" ~ model.name ~ "')") %}
+{% macro insert_audit_log_sql(event_name) %}
+    {{ return("insert into audit_log(event, node_name) values ('" ~ event_name ~ "', '" ~ model.name ~ "')") }}
 {% endmacro %}

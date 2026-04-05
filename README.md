@@ -24,3 +24,16 @@ This repository currently targets:
 The integration suite is pytest-based and drives dbt CLI runs against a local
 test project under `integration_tests/project`.
 
+## Activation
+
+Configure dbt dispatch so the `dbt` namespace resolves this package before the
+built-in macros:
+
+```yaml
+dispatch:
+  - macro_namespace: dbt
+    search_order: ["dbt_data_test_hooks", "dbt"]
+
+flags:
+  require_explicit_package_overrides_for_builtin_materializations: false
+```

@@ -161,10 +161,11 @@ This repository currently targets:
 - Snowflake for first-cycle adapter-dispatched constraint support
 
 DuckDB is fully exercised in the local integration suite. Snowflake coverage is
-implemented as a gated integration test and runs only when Snowflake credentials
-are provided.
+implemented as a gated integration test and is intended for maintainer-triggered
+or scheduled validation when Snowflake credentials are provided.
 
-For implementation details, see [architecture.md](/Users/ianandriot/Desktop/Projects/dbt-data-test-hooks/architecture.md).
+For implementation details, see [ARCHITECTURE.md](/Users/ianandriot/Desktop/Projects/dbt-data-test-hooks/ARCHITECTURE.md).
+For contribution policy, see [CONTRIBUTING.md](/Users/ianandriot/Desktop/Projects/dbt-data-test-hooks/CONTRIBUTING.md).
 
 ## Testing
 
@@ -188,3 +189,6 @@ uv run pytest tests/integration/test_snowflake_constraints.py -q
 The Snowflake suite skips automatically unless these environment variables are
 set: `SNOWFLAKE_ACCOUNT`, `SNOWFLAKE_USER`, `SNOWFLAKE_PASSWORD`,
 `SNOWFLAKE_DATABASE`, `SNOWFLAKE_WAREHOUSE`, and `SNOWFLAKE_SCHEMA`.
+
+Routine GitHub PR CI runs DuckDB only. Snowflake validation lives in a separate
+workflow so trial-account credits are not consumed on every pull request.

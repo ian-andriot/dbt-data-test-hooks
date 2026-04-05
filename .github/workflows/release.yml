@@ -37,4 +37,6 @@ jobs:
           name: release-docs
           path: |
             README.md
-            architecture.md
+            ARCHITECTURE.md
+            CONTRIBUTING.md
+            LICENSE

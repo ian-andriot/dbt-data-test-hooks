@@ -9,8 +9,7 @@ import pytest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PROJECT_TEMPLATE = ROOT / "integration_tests" / "project"
-TMP_ROOT = ROOT / "integration_tests" / ".tmp"
+PROJECT_TEMPLATE = ROOT / "tests" / "fixtures" / "project"
 
 
 class DbtResult:

@@ -5,6 +5,7 @@ config-version: 2
 profile: dbt_data_test_hooks
 
 macro-paths: ["macros"]
+test-paths: ["tests/package"]
 dispatch:
   - macro_namespace: dbt
     search_order: ["dbt_data_test_hooks", "dbt"]
@@ -14,4 +15,4 @@ clean-targets:
   - target
   - dbt_packages
   - logs
-  - integration_tests/.tmp
+  - tests/.tmp

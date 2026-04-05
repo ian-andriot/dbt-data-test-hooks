@@ -1,0 +1,164 @@
+# Architecture
+
+`dbt-data-test-hooks` is a package-level override of dbt's built-in `test`
+materialization. The implementation keeps the upstream default materialization
+shape, then layers package-specific hook and constraint behavior around it.
+
+## Goals
+
+- Preserve default dbt data test behavior for singular and generic tests
+- Add test-level hook behavior without inventing a new hook payload shape
+- Keep package-specific config namespaced under `config.meta.dbt_data_test_hooks`
+- Support adapter-dispatched post-test constraint creation
+- Exercise DuckDB locally and keep Snowflake coverage gated but real
+
+## Materialization Flow
+
+```mermaid
+flowchart LR
+  A["dbt data test node"] --> B["overridden test materialization"]
+  B --> C["read config.meta.dbt_data_test_hooks"]
+  C --> D["run pre_hook list"]
+  D --> E["execute default test SQL flow"]
+  E --> F{"pass or fail"}
+  F -->|pass| G["post_hook + post_hook_on_pass"]
+  F -->|fail| H["post_hook + post_hook_on_fail"]
+  G --> I["return default relation contract"]
+  H --> I
+```
+
+The key implementation point is [test.sql](/Users/ianandriot/Desktop/Projects/dbt-data-test-hooks/macros/materializations/tests/test.sql).
+
+It still performs dbt’s baseline responsibilities:
+
+- preserves `store_failures` and `store_failures_as`
+- preserves `limit`, `fail_calc`, `warn_if`, `error_if`, and `sql_header`
+- returns the same `relations` contract expected from dbt test materializations
+
+The package-specific addition is the hook resolution step based on
+`config.meta.dbt_data_test_hooks`.
+
+## Config Resolution
+
+Package-managed hook keys are read only from:
+
+```yaml
+config:
+  meta:
+    dbt_data_test_hooks:
+      pre_hook: ...
+      post_hook: ...
+      post_hook_on_pass: ...
+      post_hook_on_fail: ...
+```
+
+Each hook key accepts dbt-native hook payload shapes:
+
+- SQL string
+- hook dict with `sql` and optional `transaction`
+- list of strings and hook dicts
+
+Resolution is normalized into a hook list before execution so the materialization
+can reuse dbt’s existing hook runner behavior.
+
+## Constraint Macros
+
+Constraint helpers live in [constraints.sql](/Users/ianandriot/Desktop/Projects/dbt-data-test-hooks/macros/test_hooks/constraints.sql).
+
+Public macros:
+
+- `create_primary_key`
+- `create_unique`
+- `create_not_null`
+- `create_foreign_key`
+
+The public macros dispatch by adapter. DuckDB and Snowflake have separate
+implementations.
+
+```mermaid
+flowchart TD
+  A["post-test hook string"] --> B["public constraint macro"]
+  B --> C["adapter.dispatch(...)"]
+  C --> D["duckdb implementation"]
+  C --> E["snowflake implementation"]
+```
+
+### DuckDB
+
+DuckDB support is pragmatic and limited by adapter DDL support:
+
+- PK: implemented with `ALTER TABLE ... ADD PRIMARY KEY`
+- UNIQUE: implemented with `CREATE UNIQUE INDEX`
+- NOT NULL: implemented with `ALTER TABLE ... ALTER COLUMN ... SET NOT NULL`
+- FK: logged and skipped because DuckDB does not support adding FKs via
+  `ALTER TABLE`
+
+### Snowflake
+
+Snowflake uses `ALTER TABLE ... ADD CONSTRAINT ...` statements for PK, UK, FK,
+and `MODIFY COLUMN ... SET NOT NULL` for not-null changes.
+
+The PK, UK, and FK helpers accept `rely=` and append `RELY` when requested.
+
+```mermaid
+flowchart LR
+  A["post_hook_on_pass"] --> B["Snowflake constraint macro"]
+  B --> C{"rely=true?"}
+  C -->|yes| D["ADD CONSTRAINT ... RELY"]
+  C -->|no| E["ADD CONSTRAINT ..."]
+```
+
+The current Snowflake test fixture uses:
+
+- pass-path constraints with `rely=true`
+- a fail-path unique constraint with no `rely` so metadata can distinguish the
+  two cases
+
+## Wait Hook
+
+The wait helper lives in [helpers.sql](/Users/ianandriot/Desktop/Projects/dbt-data-test-hooks/macros/test_hooks/helpers.sql).
+
+`wait_for_tests_completion(...)` is intentionally narrow:
+
+- it accepts one or more test relation names
+- it polls for stored-failure relations to exist
+- it raises on timeout
+- it does not attempt to build a scheduler or infer test dependencies
+
+This is a coordination primitive, not a general test dependency framework.
+
+## Test Strategy
+
+The repository keeps all tests under top-level `tests/`:
+
+- `tests/integration/`: pytest runners and assertions
+- `tests/fixtures/project/`: dbt fixture project used by those runners
+- `tests/package/`: reserved package dbt test path for the root project
+
+```mermaid
+flowchart TD
+  A["pytest test file"] --> B["tests/conftest.py"]
+  B --> C["copy tests/fixtures/project to temp dir"]
+  C --> D["write temp dbt profile"]
+  D --> E["run dbt CLI commands"]
+  E --> F["assert dbt output or warehouse state"]
+```
+
+DuckDB is exercised locally by default.
+
+Snowflake coverage is implemented as a gated pytest integration test:
+
+- skipped when Snowflake credentials are absent
+- executes real dbt runs when credentials are present
+- verifies metadata for PK/UK/FK/not-null plus `RELY` vs non-`RELY`
+
+## Known Limitations
+
+- Built-in materialization override currently depends on
+  `require_explicit_package_overrides_for_builtin_materializations: false`
+- Attached-model relation inference is context-dependent; some singular test
+  hook contexts still require explicit `relation=`
+- DuckDB cannot add foreign keys through `ALTER TABLE`, so FK creation is
+  intentionally skipped there
+- Snowflake execution is implemented but not locally verifiable without
+  credentials

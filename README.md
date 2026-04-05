@@ -11,6 +11,16 @@ tests.
 - Ships a narrow wait pre-hook macro for test orchestration
 - Ships primitive constraint post-hook macros with DuckDB and Snowflake support
 
+```mermaid
+flowchart LR
+  A["dbt data test"] --> B["overridden test materialization"]
+  B --> C["meta.dbt_data_test_hooks pre_hook"]
+  C --> D["default test SQL flow"]
+  D --> E{"pass or fail"}
+  E -->|pass| F["post_hook + post_hook_on_pass"]
+  E -->|fail| G["post_hook + post_hook_on_fail"]
+```
+
 ## Installation
 
 Add the package to your project:
@@ -153,6 +163,8 @@ This repository currently targets:
 DuckDB is fully exercised in the local integration suite. Snowflake coverage is
 implemented as a gated integration test and runs only when Snowflake credentials
 are provided.
+
+For implementation details, see [architecture.md](/Users/ianandriot/Desktop/Projects/dbt-data-test-hooks/architecture.md).
 
 ## Testing
 

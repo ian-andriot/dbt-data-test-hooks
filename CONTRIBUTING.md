@@ -91,8 +91,20 @@ Update docs when behavior changes:
 - user-facing behavior: `README.md`
 - implementation details and diagrams: `ARCHITECTURE.md`
 
-For user-visible changes that are not yet released, add a short fragment under
-`.changes/`.
+For user-visible changes that are not yet released, add a changie fragment under
+`.changes/unreleased/`.
+
+If you have `changie` installed locally:
+
+```bash
+changie new
+```
+
+If you do not, install it first:
+
+```bash
+brew install changie
+```
 
 ## Commits
 

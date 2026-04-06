@@ -1,0 +1,23 @@
+changeFormat: "- {{ .Body }}"
+changesDir: .changes
+changelogPath: CHANGELOG.md
+kindFormat: "### {{ .Label }}"
+kinds:
+  - label: Added
+    key: added
+  - label: Changed
+    key: changed
+  - label: Docs
+    key: docs
+  - label: Fixed
+    key: fixed
+  - label: Removed
+    key: removed
+newlines:
+  afterChange: 1
+  afterKind: 1
+  afterVersion: 1
+  beforeKind: 1
+unreleasedDir: unreleased
+versionExt: md
+versionFormat: "## {{ .VersionNoPrefix }}"

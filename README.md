@@ -36,9 +36,9 @@ top of it. That approach came out of inspecting dbt's own adapter behavior:
 - preserving the upstream materialization shape makes the package easier to diff
   against future dbt changes
 
-That is why the package is centered on a materialization override plus adapter-
-dispatched helper macros, rather than a separate macro API that reimplements
-test execution from scratch.
+That is why the package is centered on a materialization override plus
+adapter-dispatched helper macros, rather than a separate macro API that
+reimplements test execution from scratch.
 
 ## Features
 
@@ -59,9 +59,9 @@ flowchart LR
 
 ## Attribution
 
-This package began as a fork of dbt's upstream default `test`
-materialization and intentionally keeps that shape so upstream dbt changes are
-easier to diff and absorb over time.
+This package began as a fork of dbt's upstream default `test` materialization
+and intentionally keeps that shape so upstream dbt changes are easier to diff
+and absorb over time.
 
 The current implementation was influenced by:
 
@@ -178,159 +178,15 @@ The current tested adapter story is:
 - DuckDB: primary tested path
 - Snowflake: implemented with gated validation
 
-## Hook Config Shape
+## Documentation
 
-All package-managed hook configs live under:
+For deeper docs, see:
 
-```yaml
-config:
-  meta:
-    dbt_data_test_hooks: ...
-```
-
-Supported keys under `config.meta.dbt_data_test_hooks`:
-
-- `pre_hook`
-- `post_hook`
-- `post_hook_on_pass`
-- `post_hook_on_fail`
-
-Each hook key accepts the same shapes as dbt’s native model hooks:
-
-- a single SQL string
-- a hook dict with `sql` and optional `transaction`
-- a list combining strings and hook dicts
-
-## Usage
-
-Generic test example:
-
-```yaml
-models:
-  - name: stg_orders
-    columns:
-      - name: order_id
-        data_tests:
-          - not_null:
-              config:
-                meta:
-                  dbt_data_test_hooks:
-                    pre_hook: "insert into audit_log(event) values ('before')"
-                    post_hook: "insert into audit_log(event) values ('always')"
-                    post_hook_on_pass: "insert into audit_log(event) values ('passed')"
-```
-
-Singular test example:
-
-```sql
-{{ config(
-    meta={
-      "dbt_data_test_hooks": {
-        "pre_hook": [
-          "insert into audit_log(event_name) values ('before')"
-        ],
-        "post_hook_on_fail": [
-          "insert into audit_log(event_name) values ('failed')"
-        ],
-        "post_hook": [
-          "insert into audit_log(event_name) values ('finished')"
-        ]
-      }
-    }
-) }}
-```
-
-## Built-In Macros
-
-Wait for one or more test failure relations to exist before continuing:
-
-```sql
-{{ config(
-    meta={
-      "dbt_data_test_hooks": {
-        "pre_hook": "{{ dbt_data_test_hooks.wait_for_tests_completion(['upstream_test']) }}"
-      }
-    }
-) }}
-```
-
-Create constraints after a successful test:
-
-```sql
-{{ config(
-    meta={
-      "dbt_data_test_hooks": {
-        "post_hook_on_pass": "{{ dbt_data_test_hooks.create_primary_key(['id'], relation=ref('my_model')) }}"
-      }
-    }
-) }}
-```
-
-Available helper macros:
-
-- `dbt_data_test_hooks.wait_for_tests_completion(...)`
-- `dbt_data_test_hooks.create_primary_key(...)`
-- `dbt_data_test_hooks.create_unique(...)`
-- `dbt_data_test_hooks.create_not_null(...)`
-- `dbt_data_test_hooks.create_foreign_key(...)`
-
-Constraint helper defaults are intentionally narrow in v1:
-
-- `relation=` defaults only when dbt exposes the attached model relation in the current hook context; otherwise pass it explicitly.
-- `columns=` defaults to the current `column_name` when dbt exposes it, which is primarily useful for generic column tests.
-- Snowflake-only `rely=` can be passed to PK, UK, and FK helpers.
-
-## Adapter Support
-
-| Adapter | Status | Notes |
-|---|---|---|
-| DuckDB | Tested | Primary local integration path |
-| Snowflake | Implemented, gated validation | Constraint helpers and `rely=` support exist; live validation is maintainer-triggered |
-| Other adapters | Not yet specialized | Default materialization flow may still work, but adapter-specific constraint macros are not implemented |
-
-DuckDB is fully exercised in the local integration suite. Snowflake coverage is
-implemented as a gated integration test and is intended for maintainer-triggered
-or scheduled validation when Snowflake credentials are provided.
-
-For implementation details, see [ARCHITECTURE.md](ARCHITECTURE.md).
-For contribution policy, see [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Repository Automation
-
-The repository includes a pragmatic automation set:
-
-- `ci.yml`: DuckDB integration on PRs and pushes
-- `pre-commit.yml`: basic repository hygiene checks
-- `changelog-fragment.yml`: requires a `.changes/` fragment for non-docs PRs
-- `links.yml`: Markdown link checking
-- `dependabot.yml`: weekly updates for GitHub Actions and Python dependencies
-
-## Testing
-
-The test layout is organized under top-level `tests/`:
-
-- `tests/integration/`: pytest integration runners and assertions
-- `tests/fixtures/project/`: dbt fixture project used by the integration suite
-
-Run the local DuckDB suite with:
-
-```bash
-uv run pytest tests/integration/test_baseline_behavior.py tests/integration/test_hooks.py tests/integration/test_constraints_and_wait.py -q
-```
-
-Run the gated Snowflake constraint suite with:
-
-```bash
-uv run pytest tests/integration/test_snowflake_constraints.py -q
-```
-
-The Snowflake suite skips automatically unless these variables are available
-through your shell environment or local `.env` file: `SNOWFLAKE_ACCOUNT`,
-`SNOWFLAKE_USER`, `SNOWFLAKE_PASSWORD`, `SNOWFLAKE_DATABASE`,
-`SNOWFLAKE_WAREHOUSE`, and `SNOWFLAKE_SCHEMA`.
-
-Routine GitHub PR CI runs DuckDB only. Snowflake validation lives in a separate
-workflow so trial-account credits are not consumed on every pull request.
+- [Usage](docs/usage.md)
+- [Adapter Support](docs/adapters.md)
+- [Testing](docs/testing.md)
+- [Architecture](ARCHITECTURE.md)
+- [Contributing](CONTRIBUTING.md)
 
 ## Current Limitations
 

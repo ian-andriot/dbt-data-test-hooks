@@ -1,0 +1,219 @@
+version: 2
+
+macros:
+  - name: create_primary_key
+    description: >
+      Create a primary key constraint after a test completes. When called from a
+      generic test, `columns` defaults to the current test column and `relation`
+      defaults to the attached model relation when dbt exposes it in test context.
+    arguments:
+      - name: columns
+        type: string | list[string]
+        description: Column name or column list to include in the primary key.
+      - name: relation
+        type: relation
+        description: >
+          Target relation to alter. Optional when the current test is attached to
+          a model relation dbt can resolve automatically.
+      - name: constraint_name
+        type: string
+        description: >
+          Optional explicit constraint name. When omitted, adapter-specific
+          defaults are generated.
+      - name: rely
+        type: boolean
+        description: >
+          Snowflake-only option to append `RELY` to the created constraint.
+
+  - name: create_unique
+    description: >
+      Create a uniqueness constraint or equivalent structure after a test
+      completes. When called from a generic test, `columns` defaults to the
+      current test column and `relation` defaults to the attached model relation
+      when available.
+    arguments:
+      - name: columns
+        type: string | list[string]
+        description: Column name or column list to enforce as unique.
+      - name: relation
+        type: relation
+        description: >
+          Target relation to alter. Optional when dbt exposes the attached model
+          relation in test context.
+      - name: constraint_name
+        type: string
+        description: >
+          Optional explicit constraint or index name. When omitted, an
+          adapter-specific default is generated.
+      - name: rely
+        type: boolean
+        description: >
+          Snowflake-only option to append `RELY` to the created constraint.
+
+  - name: create_not_null
+    description: >
+      Set one or more columns to `NOT NULL` after a test completes. When called
+      from a generic test, `columns` defaults to the current test column and
+      `relation` defaults to the attached model relation when available.
+    arguments:
+      - name: columns
+        type: string | list[string]
+        description: Column name or column list to set to `NOT NULL`.
+      - name: relation
+        type: relation
+        description: >
+          Target relation to alter. Optional when dbt exposes the attached model
+          relation in test context.
+
+  - name: create_foreign_key
+    description: >
+      Create a foreign key constraint after a test completes. The child-side
+      columns default to the current test column and attached model relation when
+      dbt exposes them. The parent relation and parent columns must still be
+      supplied explicitly.
+    arguments:
+      - name: columns
+        type: string | list[string]
+        description: Child-side foreign key column name or column list.
+      - name: pk_relation
+        type: relation
+        description: Referenced parent relation.
+      - name: pk_columns
+        type: string | list[string]
+        description: Referenced parent column name or column list.
+      - name: fk_relation
+        type: relation
+        description: >
+          Optional explicit child relation. Defaults to the attached model
+          relation when dbt exposes it in test context.
+      - name: constraint_name
+        type: string
+        description: >
+          Optional explicit constraint name. When omitted, adapter-specific
+          defaults are generated.
+      - name: rely
+        type: boolean
+        description: >
+          Snowflake-only option to append `RELY` to the created constraint.
+
+  - name: wait_for_tests_completion
+    description: >
+      Poll for one or more test audit relations to exist before the current test
+      continues. This is intended for explicit, narrow sequencing rather than a
+      general dependency scheduler.
+    arguments:
+      - name: test_names
+        type: string | list[string]
+        description: >
+          Test audit relation identifier or list of identifiers to wait for.
+      - name: max_attempts
+        type: integer
+        description: Maximum number of polling iterations before timing out.
+      - name: poll_interval
+        type: integer
+        description: >
+          Polling interval placeholder kept for API compatibility. The current
+          implementation loops without sleeping between attempts.
+      - name: audit_schema
+        type: string
+        description: >
+          Optional schema to search for test audit relations. Defaults to the
+          current target schema.
+      - name: database_name
+        type: string
+        description: >
+          Optional database to search for test audit relations. Defaults to the
+          current target database.
+
+  - name: dbt_data_test_hooks__resolve_target_relation
+    description: >
+      Internal helper that resolves the target relation for a test hook from an
+      explicit `relation=` argument or the current attached model node.
+    arguments:
+      - name: relation
+        type: relation
+        description: >
+          Explicit relation override. When omitted, the macro attempts to derive
+          the target from the current test context.
+
+  - name: dbt_data_test_hooks__audit_schema_name
+    description: >
+      Internal helper that derives the audit schema name used by test side
+      effects.
+    arguments:
+      - name: base_schema
+        type: string
+        description: >
+          Optional base schema. Defaults to the current schema from dbt context.
+
+  - name: default__create_primary_key
+    description: >
+      Internal default dispatched implementation for `create_primary_key`. Raises
+      a compiler error for unsupported adapters.
+    arguments:
+      - name: columns
+        type: string | list[string]
+        description: Column name or column list to include in the primary key.
+      - name: relation
+        type: relation
+        description: Target relation to alter.
+      - name: constraint_name
+        type: string
+        description: Optional explicit constraint name.
+      - name: rely
+        type: boolean
+        description: Optional adapter-specific rely flag.
+
+  - name: default__create_unique
+    description: >
+      Internal default dispatched implementation for `create_unique`. Raises a
+      compiler error for unsupported adapters.
+    arguments:
+      - name: columns
+        type: string | list[string]
+        description: Column name or column list to enforce as unique.
+      - name: relation
+        type: relation
+        description: Target relation to alter.
+      - name: constraint_name
+        type: string
+        description: Optional explicit constraint or index name.
+      - name: rely
+        type: boolean
+        description: Optional adapter-specific rely flag.
+
+  - name: default__create_not_null
+    description: >
+      Internal default dispatched implementation for `create_not_null`. Raises a
+      compiler error for unsupported adapters.
+    arguments:
+      - name: columns
+        type: string | list[string]
+        description: Column name or column list to set to `NOT NULL`.
+      - name: relation
+        type: relation
+        description: Target relation to alter.
+
+  - name: default__create_foreign_key
+    description: >
+      Internal default dispatched implementation for `create_foreign_key`.
+      Raises a compiler error for unsupported adapters.
+    arguments:
+      - name: columns
+        type: string | list[string]
+        description: Child-side foreign key column name or column list.
+      - name: pk_relation
+        type: relation
+        description: Referenced parent relation.
+      - name: pk_columns
+        type: string | list[string]
+        description: Referenced parent column name or column list.
+      - name: fk_relation
+        type: relation
+        description: Explicit child relation to alter.
+      - name: constraint_name
+        type: string
+        description: Optional explicit constraint name.
+      - name: rely
+        type: boolean
+        description: Optional adapter-specific rely flag.

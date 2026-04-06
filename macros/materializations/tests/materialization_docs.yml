@@ -1,0 +1,48 @@
+version: 2
+
+macros:
+  - name: materialization_test_default
+    description: >
+      Package override for dbt's default `test` materialization. This preserves
+      dbt's normal test execution flow while adding package-managed pre-hooks and
+      conditional post-hooks under `config.meta.dbt_data_test_hooks`.
+
+  - name: materialization_test_snowflake
+    description: >
+      Snowflake-specific wrapper around the package test materialization that
+      preserves Snowflake query-tag behavior while delegating execution to the
+      default test override.
+
+  - name: dbt_data_test_hooks__get_config_value
+    description: >
+      Internal helper that resolves a config value from rendered config and
+      unrendered config using both underscore and hyphen spellings.
+    arguments:
+      - name: key
+        type: string
+        description: Config key to resolve.
+      - name: default
+        type: any
+        description: Fallback value returned when the config key is not set.
+
+  - name: dbt_data_test_hooks__normalize_hook
+    description: >
+      Internal helper that normalizes a hook value into dbt's hook dictionary
+      shape.
+    arguments:
+      - name: raw_hook
+        type: string | dict | list[string | dict]
+        description: Raw hook value to normalize.
+      - name: default_transaction
+        type: boolean
+        description: Default transaction behavior for string hooks.
+
+  - name: dbt_data_test_hooks__collect_test_hooks
+    description: >
+      Internal helper that collects package-managed test hook config into pre,
+      always, pass-only, and fail-only buckets.
+
+  - name: dbt_data_test_hooks__test_status_from_main_result
+    description: >
+      Internal helper that classifies the current test result as `pass` or
+      `fail` based on dbt's main test statement result table.

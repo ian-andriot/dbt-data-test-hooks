@@ -6,10 +6,13 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from dotenv import load_dotenv
 
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT_TEMPLATE = ROOT / "tests" / "fixtures" / "project"
+
+load_dotenv(ROOT / ".env")
 
 
 class DbtResult:

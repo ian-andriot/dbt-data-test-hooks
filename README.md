@@ -1,8 +1,44 @@
 # dbt-data-test-hooks
 
+[![CI](https://github.com/your-org/dbt-data-test-hooks/actions/workflows/ci.yml/badge.svg)](https://github.com/your-org/dbt-data-test-hooks/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+
 `dbt-data-test-hooks` is a dbt package that overrides the default `test`
 materialization to add dbt-style pre-hooks plus conditional post-hooks for data
 tests.
+
+## What This Is For
+
+This package is for teams that want data tests to do more than only report pass
+or fail. In practice, data tests often become decision points for operational
+follow-up:
+
+- wait for prerequisite validation to complete before running a dependent test
+- create constraints only after a test proves the data is safe
+- run cleanup, audit, or orchestration SQL after a passing or failing test
+
+dbt already has rich hook behavior for models, but data tests do not expose the
+same kind of lifecycle extension point in a package-friendly way. This package
+fills that gap by extending the default test materialization rather than asking
+users to build a separate test runner pattern outside dbt.
+
+## How This Approach Came About
+
+The implementation started from a simple constraint: preserve dbt's native test
+behavior first, then add test hooks with the smallest possible semantic change.
+
+Instead of replacing dbt's test flow with a custom framework, this package
+forks the upstream default `test` materialization and layers hook resolution on
+top of it. That approach came out of inspecting dbt's own adapter behavior:
+
+- most adapters rely on the default `test` materialization path
+- Snowflake adds only a thin wrapper around the default flow
+- preserving the upstream materialization shape makes the package easier to diff
+  against future dbt changes
+
+That is why the package is centered on a materialization override plus adapter-
+dispatched helper macros, rather than a separate macro API that reimplements
+test execution from scratch.
 
 ## Features
 
@@ -21,19 +57,72 @@ flowchart LR
   E -->|fail| G["post_hook + post_hook_on_fail"]
 ```
 
+## Common Use Cases
+
+- Create primary key, unique, foreign key, or not-null constraints only after a test passes.
+- Wait for an upstream validation step before running a dependent test.
+- Write audit, cleanup, or orchestration SQL only on failure.
+- Preserve a test-local lifecycle instead of pushing all logic into global orchestration.
+
+## Why Not Just Use Global Operations?
+
+Global post-run operations are coarse-grained. They can react to the overall run,
+but they do not naturally sit at the lifecycle boundary of one specific data
+test.
+
+This package is useful when you want:
+
+- hook behavior scoped to one test
+- different actions for pass vs fail
+- configuration close to the test definition itself
+- adapter-dispatched post-test actions such as constraint creation
+
+## Before / After
+
+Without this package, a standard data test only defines the validation query:
+
+```sql
+select *
+from {{ ref('orders') }}
+where order_id is null
+```
+
+With this package, the same test can also drive follow-up behavior:
+
+```sql
+{{ config(
+    meta={
+      "dbt_data_test_hooks": {
+        "post_hook_on_pass": "{{ dbt_data_test_hooks.create_primary_key(['order_id'], relation=ref('orders')) }}"
+      }
+    }
+) }}
+
+select *
+from {{ ref('orders') }}
+where order_id is null
+```
+
 ## Installation
 
 Add the package to your project:
 
 ```yaml
 packages:
-  - git: "https://github.com/your-org/dbt-data-test-hooks.git"
+  - package: your-org/dbt_data_test_hooks
+    version: 0.1.0
 ```
 
 Then install dependencies:
 
 ```bash
 dbt deps
+```
+
+For local Snowflake testing, copy the example environment file:
+
+```bash
+cp .env.example .env
 ```
 
 ## Activation
@@ -50,6 +139,17 @@ dispatch:
 flags:
   require_explicit_package_overrides_for_builtin_materializations: false
 ```
+
+## Version Support
+
+- package version: `0.1.0`
+- dbt Core: `>=1.9.0, <2.0.0`
+- Python for local development in this repository: `3.13`
+
+The current tested adapter story is:
+
+- DuckDB: primary tested path
+- Snowflake: implemented with gated validation
 
 ## Hook Config Shape
 
@@ -155,10 +255,11 @@ Constraint helper defaults are intentionally narrow in v1:
 
 ## Adapter Support
 
-This repository currently targets:
-
-- DuckDB as the primary integration-test adapter
-- Snowflake for first-cycle adapter-dispatched constraint support
+| Adapter | Status | Notes |
+|---|---|---|
+| DuckDB | Tested | Primary local integration path |
+| Snowflake | Implemented, gated validation | Constraint helpers and `rely=` support exist; live validation is maintainer-triggered |
+| Other adapters | Not yet specialized | Default materialization flow may still work, but adapter-specific constraint macros are not implemented |
 
 DuckDB is fully exercised in the local integration suite. Snowflake coverage is
 implemented as a gated integration test and is intended for maintainer-triggered
@@ -166,6 +267,16 @@ or scheduled validation when Snowflake credentials are provided.
 
 For implementation details, see [ARCHITECTURE.md](/Users/ianandriot/Desktop/Projects/dbt-data-test-hooks/ARCHITECTURE.md).
 For contribution policy, see [CONTRIBUTING.md](/Users/ianandriot/Desktop/Projects/dbt-data-test-hooks/CONTRIBUTING.md).
+
+## Repository Automation
+
+The repository includes a pragmatic automation set:
+
+- `ci.yml`: DuckDB integration on PRs and pushes
+- `pre-commit.yml`: basic repository hygiene checks
+- `dependency-review.yml`: PR dependency diff review
+- `links.yml`: Markdown link checking
+- `dependabot.yml`: weekly updates for GitHub Actions and Python dependencies
 
 ## Testing
 
@@ -186,9 +297,17 @@ Run the gated Snowflake constraint suite with:
 uv run pytest tests/integration/test_snowflake_constraints.py -q
 ```
 
-The Snowflake suite skips automatically unless these environment variables are
-set: `SNOWFLAKE_ACCOUNT`, `SNOWFLAKE_USER`, `SNOWFLAKE_PASSWORD`,
-`SNOWFLAKE_DATABASE`, `SNOWFLAKE_WAREHOUSE`, and `SNOWFLAKE_SCHEMA`.
+The Snowflake suite skips automatically unless these variables are available
+through your shell environment or local `.env` file: `SNOWFLAKE_ACCOUNT`,
+`SNOWFLAKE_USER`, `SNOWFLAKE_PASSWORD`, `SNOWFLAKE_DATABASE`,
+`SNOWFLAKE_WAREHOUSE`, and `SNOWFLAKE_SCHEMA`.
 
 Routine GitHub PR CI runs DuckDB only. Snowflake validation lives in a separate
 workflow so trial-account credits are not consumed on every pull request.
+
+## Current Limitations
+
+- Built-in materialization override currently depends on `require_explicit_package_overrides_for_builtin_materializations: false`.
+- Attached-model relation inference is context-dependent, so some singular test hooks still need explicit `relation=`.
+- DuckDB foreign-key creation is intentionally skipped because DuckDB does not support adding FKs through `ALTER TABLE`.
+- Snowflake support is implemented, but routine CI does not execute it by default to avoid burning trial-account credits.

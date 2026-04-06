@@ -8,5 +8,6 @@ __pycache__/
 *.pyc
 *.duckdb
 .DS_Store
+.env
 tests/fixtures/project/target/
 tests/fixtures/project/logs/

@@ -20,6 +20,19 @@ This repository uses `uv` and Python 3.13.
 uv sync --frozen
 ```
 
+Optional but recommended:
+
+```bash
+uv run pre-commit run --all-files
+```
+
+For Snowflake testing, you can create a local `.env` file from the checked-in
+example:
+
+```bash
+cp .env.example .env
+```
+
 ## Required Local Validation
 
 Contributors are expected to run the DuckDB-backed integration suite:
@@ -53,7 +66,7 @@ Because of that:
 - maintainers can run the Snowflake workflow manually when a change justifies it
 
 If you do have your own Snowflake trial account and want to validate locally,
-set these environment variables:
+populate `.env` or set these environment variables:
 
 - `SNOWFLAKE_ACCOUNT`
 - `SNOWFLAKE_USER`
@@ -77,6 +90,9 @@ Update docs when behavior changes:
 
 - user-facing behavior: `README.md`
 - implementation details and diagrams: `ARCHITECTURE.md`
+
+For user-visible changes that are not yet released, add a short fragment under
+`.changes/`.
 
 ## Commits
 

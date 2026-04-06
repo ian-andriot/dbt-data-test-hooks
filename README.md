@@ -301,7 +301,6 @@ The repository includes a pragmatic automation set:
 
 - `ci.yml`: DuckDB integration on PRs and pushes
 - `pre-commit.yml`: basic repository hygiene checks
-- `dependency-review.yml`: PR dependency diff review
 - `changelog-fragment.yml`: requires a `.changes/` fragment for non-docs PRs
 - `links.yml`: Markdown link checking
 - `dependabot.yml`: weekly updates for GitHub Actions and Python dependencies

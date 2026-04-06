@@ -94,11 +94,12 @@ Available helper macros:
 - `dbt_data_test_hooks.create_not_null(...)`
 - `dbt_data_test_hooks.create_foreign_key(...)`
 
-The package also ships dbt macro properties alongside the implementation SQL:
+If you want dbt-docs style reference pages, the package also ships macro docs
+next to the implementation SQL:
 
 - [`macros/test_hooks/macro_docs.yml`](../macros/test_hooks/macro_docs.yml)
 - [`macros/materializations/tests/materialization_docs.yml`](../macros/materializations/tests/materialization_docs.yml)
 
-Those properties include argument types for the public macros, internal helper
-macros, and the generated `materialization_test_*` macro entry points dbt uses
+Those files cover the public macros, the internal helpers that support the
+override, and the generated `materialization_test_*` entry points dbt uses
 internally for the test materializations.

@@ -1,7 +1,7 @@
 changeFormat: "- {{ .Body }}"
 changesDir: .changes
 changelogPath: CHANGELOG.md
-kindFormat: "### {{ .Label }}"
+kindFormat: "### {{ .Kind }}"
 kinds:
   - label: Added
     key: added

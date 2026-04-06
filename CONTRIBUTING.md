@@ -2,12 +2,12 @@
 
 ## Workflow
 
-Contributions should come through a fork and pull request.
+All changes should land through a pull request.
 
 Recommended flow:
 
-1. Fork the repository.
-2. Create a feature branch in your fork.
+1. If you are an external contributor, fork the repository and create a feature branch in your fork.
+2. If you are a maintainer or trusted collaborator, create a feature branch in this repository.
 3. Make the change with tests and docs as needed.
 4. Run the local DuckDB integration suite.
 5. Open a pull request against `main`.

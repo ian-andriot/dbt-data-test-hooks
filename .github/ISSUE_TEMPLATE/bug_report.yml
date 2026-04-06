@@ -1,0 +1,38 @@
+name: Bug report
+description: Report a package bug or regression
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What is failing?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: Include model/test config, adapter, and commands when possible.
+    validations:
+      required: true
+  - type: input
+    id: dbt_core
+    attributes:
+      label: dbt Core version
+      placeholder: "1.11.x"
+  - type: input
+    id: adapter
+    attributes:
+      label: Adapter
+      placeholder: "duckdb / snowflake"
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior

@@ -1,6 +1,6 @@
 # dbt-data-test-hooks
 
-[![CI](https://github.com/your-org/dbt-data-test-hooks/actions/workflows/ci.yml/badge.svg)](https://github.com/your-org/dbt-data-test-hooks/actions/workflows/ci.yml)
+[![CI](https://github.com/ian-andriot/dbt-data-test-hooks/actions/workflows/ci.yml/badge.svg)](https://github.com/ian-andriot/dbt-data-test-hooks/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 `dbt-data-test-hooks` is a dbt package that overrides the default `test`
@@ -57,6 +57,21 @@ flowchart LR
   E -->|fail| G["post_hook + post_hook_on_fail"]
 ```
 
+## Attribution
+
+This package began as a fork of dbt's upstream default `test`
+materialization and intentionally keeps that shape so upstream dbt changes are
+easier to diff and absorb over time.
+
+The current implementation was influenced by:
+
+- dbt's default `test` materialization in the upstream adapter/global project code
+- dbt's Snowflake adapter wrapper around the default test materialization
+- the general constraint-automation direction demonstrated by `dbt_constraints`
+
+This package does not attempt to reproduce those projects wholesale. It adapts
+those ideas into a test-hook-driven package focused on extending dbt data tests.
+
 ## Common Use Cases
 
 - Create primary key, unique, foreign key, or not-null constraints only after a test passes.
@@ -105,15 +120,15 @@ where order_id is null
 
 ## Installation
 
-Add the package to your project:
+1. Add the package to your project:
 
 ```yaml
 packages:
-  - package: your-org/dbt_data_test_hooks
+  - package: ian.andriot/dbt_data_test_hooks
     version: 0.1.0
 ```
 
-Then install dependencies:
+2. Install dependencies:
 
 ```bash
 dbt deps
@@ -127,7 +142,7 @@ cp .env.example .env
 
 ## Activation
 
-Configure dbt so the `dbt` namespace resolves this package before the built-in
+3. Configure dbt so the `dbt` namespace resolves this package before the built-in
 macros, and allow the installed package to override the built-in `test`
 materialization:
 
@@ -139,6 +154,18 @@ dispatch:
 flags:
   require_explicit_package_overrides_for_builtin_materializations: false
 ```
+
+## How It Works After Installation
+
+Once installed and activated, this package globally overrides dbt's built-in
+`test` materialization for data tests.
+
+That means:
+
+- singular tests run through this package automatically
+- generic tests run through this package automatically
+- the override applies without rewriting individual tests to call a new macro
+- package-managed hook behavior is configured under `config.meta.dbt_data_test_hooks`
 
 ## Version Support
 
@@ -275,6 +302,7 @@ The repository includes a pragmatic automation set:
 - `ci.yml`: DuckDB integration on PRs and pushes
 - `pre-commit.yml`: basic repository hygiene checks
 - `dependency-review.yml`: PR dependency diff review
+- `changelog-fragment.yml`: requires a `.changes/` fragment for non-docs PRs
 - `links.yml`: Markdown link checking
 - `dependabot.yml`: weekly updates for GitHub Actions and Python dependencies
 
@@ -311,3 +339,21 @@ workflow so trial-account credits are not consumed on every pull request.
 - Attached-model relation inference is context-dependent, so some singular test hooks still need explicit `relation=`.
 - DuckDB foreign-key creation is intentionally skipped because DuckDB does not support adding FKs through `ALTER TABLE`.
 - Snowflake support is implemented, but routine CI does not execute it by default to avoid burning trial-account credits.
+
+## Roadmap
+
+Possible future directions for the package include:
+
+- additional adapter support beyond DuckDB and Snowflake
+- deeper adapter-specific constraint implementations where semantics are strong enough to support
+- broader orchestration primitives beyond the current narrow wait hook
+- richer validation guidance for cost-sensitive warehouses
+
+Exploratory ideas, not part of the current package contract:
+
+- blue/green deployment-oriented post-test actions
+- model reversion or rollback-oriented post-test actions
+
+Those deployment-oriented ideas would require much stronger guardrails than the
+current SQL hook model and should be treated as a separate safety tier if they
+are ever added.

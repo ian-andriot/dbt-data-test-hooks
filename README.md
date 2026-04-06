@@ -1,7 +1,7 @@
 # dbt-data-test-hooks
 
 [![CI](https://github.com/ian-andriot/dbt-data-test-hooks/actions/workflows/ci.yml/badge.svg)](https://github.com/ian-andriot/dbt-data-test-hooks/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/license/MIT)
 
 `dbt-data-test-hooks` is a dbt package that overrides the default `test`
 materialization to add dbt-style pre-hooks plus conditional post-hooks for data
@@ -292,8 +292,8 @@ DuckDB is fully exercised in the local integration suite. Snowflake coverage is
 implemented as a gated integration test and is intended for maintainer-triggered
 or scheduled validation when Snowflake credentials are provided.
 
-For implementation details, see [ARCHITECTURE.md](/Users/ianandriot/Desktop/Projects/dbt-data-test-hooks/ARCHITECTURE.md).
-For contribution policy, see [CONTRIBUTING.md](/Users/ianandriot/Desktop/Projects/dbt-data-test-hooks/CONTRIBUTING.md).
+For implementation details, see [ARCHITECTURE.md](ARCHITECTURE.md).
+For contribution policy, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Repository Automation
 

@@ -39,7 +39,7 @@ flowchart LR
   H --> I
 ```
 
-The key implementation point is [test.sql](/Users/ianandriot/Desktop/Projects/dbt-data-test-hooks/macros/materializations/tests/test.sql).
+The key implementation point is [test.sql](macros/materializations/tests/test.sql).
 
 It still performs dbt’s baseline responsibilities:
 
@@ -75,7 +75,7 @@ can reuse dbt’s existing hook runner behavior.
 
 ## Constraint Macros
 
-Constraint helpers live in [constraints.sql](/Users/ianandriot/Desktop/Projects/dbt-data-test-hooks/macros/test_hooks/constraints.sql).
+Constraint helpers live in [constraints.sql](macros/test_hooks/constraints.sql).
 
 Public macros:
 
@@ -128,7 +128,7 @@ The current Snowflake test fixture uses:
 
 ## Wait Hook
 
-The wait helper lives in [helpers.sql](/Users/ianandriot/Desktop/Projects/dbt-data-test-hooks/macros/test_hooks/helpers.sql).
+The wait helper lives in [helpers.sql](macros/test_hooks/helpers.sql).
 
 `wait_for_tests_completion(...)` is intentionally narrow:
 

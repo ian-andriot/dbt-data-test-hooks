@@ -46,12 +46,36 @@ adapter-dispatched helper macros.
 
 ```mermaid
 flowchart LR
-  A["dbt data test"] --> B["overridden test materialization"]
-  B --> C["meta.dbt_data_test_hooks pre_hook"]
-  C --> D["default test SQL flow"]
-  D --> E{"pass or fail"}
-  E -->|pass| F["post_hook + post_hook_on_pass"]
-  E -->|fail| G["post_hook + post_hook_on_fail"]
+  subgraph Config["Test Config"]
+    A["meta.dbt_data_test_hooks"]
+  end
+
+  subgraph Materialization["Overridden test materialization"]
+    B["Normalize hook payloads"]
+    C["Run pre-hooks"]
+    D["Execute dbt test SQL"]
+    E{"Pass / Fail"}
+    F["Always hooks"]
+    G["Pass hooks"]
+    H["Fail hooks"]
+  end
+
+  subgraph Outcome["Follow-up"]
+    I["Adapter-dispatched macros"]
+    J["Constraints / audit / orchestration"]
+  end
+
+  A --> B
+  B --> C
+  C --> D
+  D --> E
+  E --> F
+  E --> G
+  E --> H
+  F --> I
+  G --> I
+  H --> I
+  I --> J
 ```
 
 ## Attribution

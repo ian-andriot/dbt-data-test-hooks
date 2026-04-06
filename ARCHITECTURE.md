@@ -28,15 +28,46 @@ The implementation was also informed by:
 
 ```mermaid
 flowchart LR
-  A["dbt data test node"] --> B["overridden test materialization"]
-  B --> C["read config.meta.dbt_data_test_hooks"]
-  C --> D["run pre_hook list"]
-  D --> E["execute default test SQL flow"]
-  E --> F{"pass or fail"}
-  F -->|pass| G["post_hook + post_hook_on_pass"]
-  F -->|fail| H["post_hook + post_hook_on_fail"]
-  G --> I["return default relation contract"]
+  subgraph Config["Test Config"]
+    A["meta.dbt_data_test_hooks"]
+  end
+
+  subgraph Materialization["Overridden test materialization"]
+    B["Normalize hook payloads"]
+    C["Run pre-hooks"]
+    D["Execute dbt test SQL"]
+    E{"Pass / Fail"}
+    F["Always hooks"]
+    G["Pass hooks"]
+    H["Fail hooks"]
+  end
+
+  subgraph Outcome["Follow-up"]
+    I["Adapter-dispatched macros"]
+    J["Constraints / audit / orchestration"]
+  end
+
+  A --> B
+  B --> C
+  C --> D
+  D --> E
+  E --> F
+  E --> G
+  E --> H
+  F --> I
+  G --> I
   H --> I
+  I --> J
+
+  classDef config fill:#e8f1ff,stroke:#2f5ea8,stroke-width:1px,color:#10233f;
+  classDef core fill:#eef7ee,stroke:#2f7d4a,stroke-width:1px,color:#123222;
+  classDef branch fill:#fff4e5,stroke:#b26b00,stroke-width:1px,color:#4a2a00;
+  classDef outcome fill:#f3e8ff,stroke:#7e57c2,stroke-width:1px,color:#2d164f;
+
+  class A config;
+  class B,C,D core;
+  class E,F,G,H branch;
+  class I,J outcome;
 ```
 
 The key implementation point is [test.sql](macros/materializations/tests/test.sql).

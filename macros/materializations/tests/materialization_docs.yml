@@ -1,0 +1,14 @@
+version: 2
+
+macros:
+  - name: materialization_test_default
+    description: >
+      Package override for dbt's default `test` materialization. This preserves
+      dbt's normal test execution flow while adding package-managed pre-hooks and
+      conditional post-hooks under `config.meta.dbt_data_test_hooks`.
+
+  - name: materialization_test_snowflake
+    description: >
+      Snowflake-specific wrapper around the package test materialization that
+      preserves Snowflake query-tag behavior while delegating execution to the
+      default test override.

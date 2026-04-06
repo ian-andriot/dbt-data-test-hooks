@@ -1,20 +1,37 @@
 # Changelog Fragments
 
-Add a small changelog fragment in `.changes/` for user-visible changes that have
-not yet been released.
+This repository uses [`changie`](https://changie.dev/) for unreleased changelog
+fragments.
 
-Suggested naming:
+Fragments live under `.changes/unreleased/` as YAML files.
 
-- `feature-short-description.md`
-- `fix-short-description.md`
-- `docs-short-description.md`
+Recommended local flow:
 
-Each fragment should be short and written from the user's perspective.
-
-Example:
-
-```md
-- Add Snowflake `RELY` support for pass-path constraint hooks.
+```bash
+changie new
 ```
 
-Fragments can be rolled into `CHANGELOG.md` when cutting a release.
+If you do not have `changie` installed locally yet, install it with Homebrew:
+
+```bash
+brew install changie
+```
+
+Minimal fragment shape:
+
+```yaml
+kind: changed
+body: Add support for a new test hook behavior.
+time: 2026-04-06T00:00:00-04:00
+```
+
+Supported `kind` values in this repository:
+
+- `added`
+- `changed`
+- `docs`
+- `fixed`
+- `removed`
+
+Maintainers can batch and merge fragments into `CHANGELOG.md` with `changie`
+when cutting a release.

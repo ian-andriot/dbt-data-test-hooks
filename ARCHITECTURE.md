@@ -4,6 +4,18 @@
 materialization. The implementation keeps the upstream default materialization
 shape, then layers package-specific hook and constraint behavior around it.
 
+## Attribution
+
+The package started by forking dbt's upstream default `test`
+materialization. That was a deliberate design choice so the override would stay
+as close as possible to dbt's default behavior and remain maintainable as dbt
+changes over time.
+
+The implementation was also informed by:
+
+- dbt's Snowflake-specific wrapper around the default test materialization
+- the general constraint automation approach used by `dbt_constraints`
+
 ## Goals
 
 - Preserve default dbt data test behavior for singular and generic tests
@@ -27,7 +39,7 @@ flowchart LR
   H --> I
 ```
 
-The key implementation point is [test.sql](/Users/ianandriot/Desktop/Projects/dbt-data-test-hooks/macros/materializations/tests/test.sql).
+The key implementation point is [test.sql](macros/materializations/tests/test.sql).
 
 It still performs dbt’s baseline responsibilities:
 
@@ -63,7 +75,7 @@ can reuse dbt’s existing hook runner behavior.
 
 ## Constraint Macros
 
-Constraint helpers live in [constraints.sql](/Users/ianandriot/Desktop/Projects/dbt-data-test-hooks/macros/test_hooks/constraints.sql).
+Constraint helpers live in [constraints.sql](macros/test_hooks/constraints.sql).
 
 Public macros:
 
@@ -116,7 +128,7 @@ The current Snowflake test fixture uses:
 
 ## Wait Hook
 
-The wait helper lives in [helpers.sql](/Users/ianandriot/Desktop/Projects/dbt-data-test-hooks/macros/test_hooks/helpers.sql).
+The wait helper lives in [helpers.sql](macros/test_hooks/helpers.sql).
 
 `wait_for_tests_completion(...)` is intentionally narrow:
 
@@ -162,3 +174,21 @@ Snowflake coverage is implemented as a gated pytest integration test:
   intentionally skipped there
 - Snowflake execution is implemented but not locally verifiable without
   credentials
+
+## Future Directions
+
+The next natural expansion areas are:
+
+- more adapter-dispatched constraint implementations
+- additional adapter coverage beyond DuckDB and Snowflake
+- more expressive but still narrow test-orchestration helpers
+
+There is also a separate class of possible future features around
+deployment-oriented actions, for example:
+
+- blue/green cutover after successful validation
+- rollback or model reversion after failed validation
+
+Those ideas are intentionally out of scope for the current implementation.
+They would require stronger safety controls, clearer execution boundaries, and a
+more constrained interface than the current SQL hook model.

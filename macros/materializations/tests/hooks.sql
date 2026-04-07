@@ -39,7 +39,10 @@
 {% macro dbt_data_test_hooks__resolved_test_post_hooks(always_hooks, pass_hooks, fail_hooks, main_result) %}
   {% set post_hooks = always_hooks %}
   {% set row = main_result['table'].rows[0] if main_result and main_result['table'] and (main_result['table'].rows | length) > 0 else none %}
-  {% set test_status = 'pass' if row and (row['failures'] | int) == 0 and not row['should_warn'] and not row['should_error'] else 'fail' %}
+  {% set failures = row[0] | int if row else none %}
+  {% set should_warn = row[1] if row else none %}
+  {% set should_error = row[2] if row else none %}
+  {% set test_status = 'pass' if row and failures == 0 and not should_warn and not should_error else 'fail' %}
   {% if test_status == 'pass' %}
       {% set post_hooks = post_hooks + pass_hooks %}
   {% else %}

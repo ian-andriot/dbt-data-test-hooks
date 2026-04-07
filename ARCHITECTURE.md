@@ -196,7 +196,7 @@ Snowflake coverage is implemented as a gated pytest integration test:
 
 ## Known Limitations
 
-- The recommended activation path uses a root-project `test` materialization
+- The recommended setup uses a root-project `test` materialization
   shim that delegates to this package
 - Attached-model relation inference is context-dependent; some singular test
   hook contexts still require explicit `relation=`

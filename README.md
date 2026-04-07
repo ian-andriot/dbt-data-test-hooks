@@ -33,7 +33,7 @@ flowchart LR
 - [Version Support](#version-support)
 - [Current Limitations](#current-limitations)
 - [Documentation](#documentation)
-- [Alternative Activation (Deprecated)](#alternative-activation-deprecated)
+- [Alternative Setup (Deprecated)](#alternative-setup-deprecated)
 - [Attribution](#attribution)
 - [Roadmap](#roadmap)
 
@@ -92,7 +92,7 @@ The current tested adapter story is:
 
 ## Current Limitations
 
-- The recommended activation path requires a small root-project materialization shim.
+- The recommended setup uses a small root-project materialization shim.
 - Relation inference is not perfect, so some singular tests still need explicit `relation=`.
 - DuckDB foreign-key creation is skipped because DuckDB does not support adding FKs through `ALTER TABLE`.
 - Snowflake support is implemented, but routine CI does not run it by default because this project has been developed against trial-credit constraints.

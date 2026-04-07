@@ -11,4 +11,4 @@ Highlights:
 - supports `test_pre_hook`, `test_post_hook`, `test_post_hook_on_pass`, and `test_post_hook_on_fail`
 - includes `wait_for_tests_completion(...)`
 - includes primitive constraint helpers for primary key, unique, not null, and foreign key creation
-- validates DuckDB locally, provides gated Snowflake validation, and supports the explicit root-project materialization shim activation path
+- validates DuckDB locally, provides gated Snowflake validation, and supports the explicit root-project materialization shim setup path

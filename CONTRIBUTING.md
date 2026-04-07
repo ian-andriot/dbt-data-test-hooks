@@ -79,7 +79,7 @@ populate `.env` or set these environment variables:
 
 Please keep changes aligned with the package design:
 
-- package-managed hook config belongs under `config.meta.dbt_data_test_hooks`
+- package-managed hook config belongs under `config.meta.test_*`
 - native hook payload shape should be preserved
 - adapter-specific constraint logic should stay adapter-dispatched
 - DuckDB should remain the default required validation path

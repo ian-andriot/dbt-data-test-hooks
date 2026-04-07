@@ -125,27 +125,6 @@ macros:
           Optional database to search for test audit relations. Defaults to the
           current target database.
 
-  - name: dbt_data_test_hooks__resolve_target_relation
-    description: >
-      Internal helper that resolves the target relation for a test hook from an
-      explicit `relation=` argument or the current attached model node.
-    arguments:
-      - name: relation
-        type: relation
-        description: >
-          Explicit relation override. When omitted, the macro attempts to derive
-          the target from the current test context.
-
-  - name: dbt_data_test_hooks__audit_schema_name
-    description: >
-      Internal helper that derives the audit schema name used by test side
-      effects.
-    arguments:
-      - name: base_schema
-        type: string
-        description: >
-          Optional base schema. Defaults to the current schema from dbt context.
-
   - name: default__create_primary_key
     description: >
       Internal default dispatched implementation for `create_primary_key`. Raises

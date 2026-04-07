@@ -29,18 +29,18 @@ flowchart LR
 
 - [What This Is For](#what-this-is-for)
 - [Installation](#installation)
-- [Activation](#activation)
 - [Quick Example](#quick-example)
 - [Version Support](#version-support)
 - [Current Limitations](#current-limitations)
 - [Documentation](#documentation)
+- [Alternative Activation (Deprecated)](#alternative-activation-deprecated)
 - [Attribution](#attribution)
 - [Roadmap](#roadmap)
 
 ## What This Is For
 
-This package is for teams that want data tests to do more than report pass or
-fail. In practice, a test result is often the point where you want to act:
+This package extends dbt data tests with hooks that run before the test, after
+the test, or only on pass or fail.
 
 - wait for prerequisite validation to complete before running a dependent test
 - create constraints only after a test proves the data is safe
@@ -52,50 +52,8 @@ keeping the configuration on the test itself.
 
 ## Installation
 
-1. Add the package to your project:
-
-```yaml
-packages:
-  - package: ian-andriot/dbt_data_test_hooks
-    version: 0.1.0
-```
-
-2. Install dependencies:
-
-```bash
-dbt deps
-```
-
-For local Snowflake testing, copy the example environment file:
-
-```bash
-cp .env.example .env
-```
-
-## Activation
-
-3. Configure dbt so the `dbt` namespace resolves this package before the built-in
-macros, and allow the installed package to override the built-in `test`
-materialization:
-
-```yaml
-dispatch:
-  - macro_namespace: dbt
-    search_order: ["dbt_data_test_hooks", "dbt"]
-
-flags:
-  require_explicit_package_overrides_for_builtin_materializations: false
-```
-
-Once installed and activated, this package globally overrides dbt's built-in
-`test` materialization for data tests.
-
-In practice:
-
-- singular tests run through this package automatically
-- generic tests run through this package automatically
-- the override applies without rewriting individual tests to call a new macro
-- package-managed hook behavior is configured under `config.meta.dbt_data_test_hooks`
+See [Installation](docs/installation.md) for package install, project setup,
+and the deprecated alternative behavior-flag path.
 
 ## Quick Example
 
@@ -112,9 +70,7 @@ With this package, the same test can also drive follow-up behavior:
 ```sql
 {{ config(
     meta={
-      "dbt_data_test_hooks": {
-        "post_hook_on_pass": "{{ dbt_data_test_hooks.create_primary_key(['order_id'], relation=ref('orders')) }}"
-      }
+      "test_post_hook_on_pass": "{{ dbt_data_test_hooks.create_primary_key(['order_id'], relation=ref('orders')) }}"
     }
 ) }}
 
@@ -136,7 +92,7 @@ The current tested adapter story is:
 
 ## Current Limitations
 
-- This still depends on `require_explicit_package_overrides_for_builtin_materializations: false`.
+- The recommended activation path requires a small root-project materialization shim.
 - Relation inference is not perfect, so some singular tests still need explicit `relation=`.
 - DuckDB foreign-key creation is skipped because DuckDB does not support adding FKs through `ALTER TABLE`.
 - Snowflake support is implemented, but routine CI does not run it by default because this project has been developed against trial-credit constraints.
@@ -145,6 +101,7 @@ The current tested adapter story is:
 
 For deeper docs, see:
 
+- [Installation](docs/installation.md)
 - [Usage](docs/usage.md)
 - [Adapter Support](docs/adapters.md)
 - [Testing](docs/testing.md)
@@ -153,25 +110,21 @@ For deeper docs, see:
 
 ## How This Approach Came About
 
-The design constraint was simple: keep dbt's native test behavior intact, then
-add hook behavior with as little semantic drift as possible.
-
-Instead of replacing dbt's test flow with a framework of its own, this package
-forks the upstream default `test` materialization and layers hook resolution on
-top. That came out of looking at dbt's adapter behavior:
+This package stays close to dbt's upstream `test` materialization and adds hook
+resolution on top of it. That shape matches how dbt adapters handle tests:
 
 - most adapters rely on the default `test` materialization path
 - Snowflake adds only a thin wrapper around the default flow
 - preserving the upstream materialization shape makes the package easier to diff
   against future dbt changes
 
-That is why the package is centered on a materialization override plus a few
+The implementation is centered on a materialization override plus a few
 adapter-dispatched helper macros.
 
-## Why Not Just Use Global Operations?
+## Why Test-Scoped Hooks?
 
-Global post-run operations are coarse-grained. They can react to the overall
-run, but they do not sit at the lifecycle boundary of one specific data test.
+Model hooks and run-end hooks do not execute at the lifecycle boundary of an
+individual data test.
 
 This package is for cases where you want:
 
@@ -190,8 +143,8 @@ This package is for cases where you want:
 ## Attribution
 
 This package began as a fork of dbt's upstream default `test` materialization
-and intentionally keeps that shape so upstream dbt changes are easier to diff
-and absorb over time.
+and keeps that shape so upstream dbt changes are easier to diff and absorb over
+time.
 
 The current implementation was influenced by:
 
@@ -199,8 +152,8 @@ The current implementation was influenced by:
 - dbt's Snowflake adapter wrapper around the default test materialization
 - the general constraint-automation direction demonstrated by `dbt_constraints`
 
-This package does not attempt to reproduce those projects wholesale. It adapts
-those ideas into a test-hook-driven package focused on extending dbt data tests.
+This package adapts those ideas into a test-hook-driven package focused on
+extending dbt data tests.
 
 ## Roadmap
 

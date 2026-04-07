@@ -20,7 +20,7 @@ The implementation was also informed by:
 
 - Preserve default dbt data test behavior for singular and generic tests
 - Add test-level hook behavior without inventing a new hook payload shape
-- Keep package-specific config namespaced under `config.meta.dbt_data_test_hooks`
+- Keep package-specific config concise under `config.meta.test_*`
 - Support adapter-dispatched post-test constraint creation
 - Exercise DuckDB locally and keep Snowflake coverage gated but real
 
@@ -29,7 +29,7 @@ The implementation was also informed by:
 ```mermaid
 flowchart LR
   subgraph Config["Test Config"]
-    A["meta.dbt_data_test_hooks"]
+    A["meta.test_*"]
   end
 
   subgraph Materialization["Overridden test materialization"]
@@ -79,7 +79,7 @@ It still performs dbt’s baseline responsibilities:
 - returns the same `relations` contract expected from dbt test materializations
 
 The package-specific addition is the hook resolution step based on
-`config.meta.dbt_data_test_hooks`.
+`config.meta.test_*`.
 
 ## Config Resolution
 
@@ -88,11 +88,10 @@ Package-managed hook keys are read only from:
 ```yaml
 config:
   meta:
-    dbt_data_test_hooks:
-      pre_hook: ...
-      post_hook: ...
-      post_hook_on_pass: ...
-      post_hook_on_fail: ...
+    test_pre_hook: ...
+    test_post_hook: ...
+    test_post_hook_on_pass: ...
+    test_post_hook_on_fail: ...
 ```
 
 Each hook key accepts dbt-native hook payload shapes:
@@ -197,8 +196,8 @@ Snowflake coverage is implemented as a gated pytest integration test:
 
 ## Known Limitations
 
-- Built-in materialization override currently depends on
-  `require_explicit_package_overrides_for_builtin_materializations: false`
+- The recommended activation path uses a root-project `test` materialization
+  shim that delegates to this package
 - Attached-model relation inference is context-dependent; some singular test
   hook contexts still require explicit `relation=`
 - DuckDB cannot add foreign keys through `ALTER TABLE`, so FK creation is

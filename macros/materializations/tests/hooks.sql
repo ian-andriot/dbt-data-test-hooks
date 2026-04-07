@@ -1,0 +1,49 @@
+{% macro dbt_data_test_hooks__test_meta(model) %}
+  {% set meta = config.get('meta') %}
+  {% if meta is none and model.get('config') is mapping %}
+      {% set meta = model['config'].get('meta') %}
+  {% endif %}
+  {% if meta is none and model.get('unrendered_config') is mapping %}
+      {% set meta = model['unrendered_config'].get('meta') %}
+  {% endif %}
+  {{ return(meta if meta is mapping else {}) }}
+{% endmacro %}
+
+{% macro dbt_data_test_hooks__resolve_test_hook(meta, key) %}
+  {% for candidate_key in [key, key | replace('_', '-')] %}
+      {% if meta is mapping and candidate_key in meta and meta[candidate_key] is not none %}
+          {{ return(meta[candidate_key]) }}
+      {% endif %}
+  {% endfor %}
+  {{ return(none) }}
+{% endmacro %}
+
+{% macro dbt_data_test_hooks__normalize_test_hooks(raw_hooks) %}
+  {% set hooks = [] %}
+  {% if raw_hooks is string %}
+      {% do hooks.append(fromjson(make_hook_config(raw_hooks, true))) %}
+  {% elif raw_hooks is mapping %}
+      {% do hooks.append({'sql': raw_hooks.get('sql'), 'transaction': raw_hooks.get('transaction', true)}) %}
+  {% elif raw_hooks is iterable %}
+      {% for hook in raw_hooks %}
+          {% if hook is string %}
+              {% do hooks.append(fromjson(make_hook_config(hook, true))) %}
+          {% elif hook is mapping %}
+              {% do hooks.append({'sql': hook.get('sql'), 'transaction': hook.get('transaction', true)}) %}
+          {% endif %}
+      {% endfor %}
+  {% endif %}
+  {{ return(hooks) }}
+{% endmacro %}
+
+{% macro dbt_data_test_hooks__resolved_test_post_hooks(always_hooks, pass_hooks, fail_hooks, main_result) %}
+  {% set post_hooks = always_hooks %}
+  {% set row = main_result['table'].rows[0] if main_result and main_result['table'] and (main_result['table'].rows | length) > 0 else none %}
+  {% set test_status = 'pass' if row and (row['failures'] | int) == 0 and not row['should_warn'] and not row['should_error'] else 'fail' %}
+  {% if test_status == 'pass' %}
+      {% set post_hooks = post_hooks + pass_hooks %}
+  {% else %}
+      {% set post_hooks = post_hooks + fail_hooks %}
+  {% endif %}
+  {{ return(post_hooks) }}
+{% endmacro %}

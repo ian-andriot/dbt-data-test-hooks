@@ -10,19 +10,28 @@ Instead:
 - contact the maintainer privately through GitHub
 - include the affected version, impact, and reproduction details
 
-The goal is to acknowledge reports quickly, confirm impact, and coordinate a fix
-before public disclosure where appropriate.
-
 ## Scope
 
 This repository is a dbt package and test harness. Relevant reports include:
 
-- unsafe execution paths introduced by macros or workflows
-- secret handling issues in local or CI testing guidance
-- workflow configuration that could expose credentials unintentionally
+- hook or helper macros that allow unsafe SQL execution beyond the package's
+  documented contract
+- secret handling issues in local `.env` guidance or GitHub Actions workflows
+- workflow configuration that could expose warehouse credentials
+- examples or docs that encourage destructive SQL in hooks without making the
+  risk clear
 
-Out-of-scope items generally include:
+Out of scope:
 
 - vulnerabilities in upstream dependencies that are already tracked elsewhere
 - security issues in external warehouses or dbt itself unless this package
   introduces the insecure usage pattern
+
+## Notes For This Repository
+
+- Hook SQL is user-provided SQL. Review examples and custom macros with the same
+  care you would use for any warehouse DDL or DML.
+- Snowflake validation is secret-backed and should stay opt-in. It is not
+  required for every pull request.
+- Local credential handling for tests should stay in `.env` or environment
+  variables and must never be committed.

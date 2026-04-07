@@ -1,15 +1,14 @@
 # Architecture
 
-`dbt-data-test-hooks` is a package-level override of dbt's built-in `test`
-materialization. The implementation keeps the upstream default materialization
-shape, then layers package-specific hook and constraint behavior around it.
+`dbt-data-test-hooks` overrides dbt's built-in `test` materialization at the
+package level. The package keeps the upstream control flow and adds only the
+hook resolution and post-test behavior needed for this package.
 
 ## Attribution
 
 The package started by forking dbt's upstream default `test`
-materialization. That was a deliberate design choice so the override would stay
-as close as possible to dbt's default behavior and remain maintainable as dbt
-changes over time.
+materialization. Keeping that shape makes upstream diffs easier to review when
+dbt changes its test materialization.
 
 The implementation was also informed by:
 
@@ -23,6 +22,21 @@ The implementation was also informed by:
 - Keep package-specific config concise under `config.meta.test_*`
 - Support adapter-dispatched post-test constraint creation
 - Exercise DuckDB locally and keep Snowflake coverage gated but real
+
+## Design Tradeoffs
+
+- The package keeps the `test` materialization close to upstream dbt code
+  instead of introducing a separate test runner. That keeps the diff smaller
+  and reduces the chance of drifting from dbt's built-in semantics.
+- The recommended setup uses a root-project shim instead of the older behavior
+  flag. That follows dbt's current direction for built-in materialization
+  overrides and avoids depending on a deprecated path.
+- Package-managed hooks live under `config.meta.test_*` instead of top-level
+  config keys. That keeps the hook payloads dbt-native while still making it
+  clear that these keys belong to this package.
+- Constraint creation stays adapter-dispatched and separate from the
+  materialization itself. The materialization decides when hooks run; adapter
+  macros decide what SQL is issued.
 
 ## Materialization Flow
 
@@ -127,7 +141,7 @@ flowchart TD
 
 ### DuckDB
 
-DuckDB support is pragmatic and limited by adapter DDL support:
+DuckDB support is limited by what DuckDB can change through `ALTER TABLE`:
 
 - PK: implemented with `ALTER TABLE ... ADD PRIMARY KEY`
 - UNIQUE: implemented with `CREATE UNIQUE INDEX`
@@ -137,8 +151,8 @@ DuckDB support is pragmatic and limited by adapter DDL support:
 
 ### Snowflake
 
-Snowflake uses `ALTER TABLE ... ADD CONSTRAINT ...` statements for PK, UK, FK,
-and `MODIFY COLUMN ... SET NOT NULL` for not-null changes.
+Snowflake uses `ALTER TABLE ... ADD CONSTRAINT ...` for PK, UK, and FK, and
+`MODIFY COLUMN ... SET NOT NULL` for not-null changes.
 
 The PK, UK, and FK helpers accept `rely=` and append `RELY` when requested.
 
@@ -160,14 +174,15 @@ The current Snowflake test fixture uses:
 
 The wait helper lives in [helpers.sql](macros/test_hooks/helpers.sql).
 
-`wait_for_tests_completion(...)` is intentionally narrow:
+`wait_for_tests_completion(...)` is kept small:
 
 - it accepts one or more test relation names
 - it polls for stored-failure relations to exist
 - it raises on timeout
 - it does not attempt to build a scheduler or infer test dependencies
 
-This is a coordination primitive, not a general test dependency framework.
+This is a coordination primitive. It does not try to model full test
+dependencies.
 
 ## Test Strategy
 
@@ -186,7 +201,7 @@ flowchart TD
   E --> F["assert dbt output or warehouse state"]
 ```
 
-DuckDB is exercised locally by default.
+DuckDB is the default local path.
 
 Snowflake coverage is implemented as a gated pytest integration test:
 
@@ -196,12 +211,12 @@ Snowflake coverage is implemented as a gated pytest integration test:
 
 ## Known Limitations
 
-- The recommended setup uses a root-project `test` materialization
-  shim that delegates to this package
+- The recommended setup uses a root-project `test` materialization shim that
+  delegates to this package
 - Attached-model relation inference is context-dependent; some singular test
   hook contexts still require explicit `relation=`
 - DuckDB cannot add foreign keys through `ALTER TABLE`, so FK creation is
-  intentionally skipped there
+  skipped there
 - Snowflake execution is implemented but not locally verifiable without
   credentials
 
@@ -219,6 +234,6 @@ deployment-oriented actions, for example:
 - blue/green cutover after successful validation
 - rollback or model reversion after failed validation
 
-Those ideas are intentionally out of scope for the current implementation.
+Those ideas are out of scope for the current implementation.
 They would require stronger safety controls, clearer execution boundaries, and a
 more constrained interface than the current SQL hook model.

@@ -9,6 +9,7 @@ dependencies = []
 dev = [
   "dbt-duckdb>=1.9,<2.0",
   "dbt-snowflake>=1.9,<2.0",
+  "pre-commit>=4.0,<5.0",
   "python-dotenv>=1.0,<2.0",
   "pytest>=8.0,<10.0",
 ]

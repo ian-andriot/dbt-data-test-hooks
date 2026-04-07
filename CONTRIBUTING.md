@@ -35,35 +35,28 @@ cp .env.example .env
 
 ## Required Local Validation
 
-Contributors are expected to run the DuckDB-backed integration suite:
+Run the DuckDB-backed integration suite before opening a PR:
 
 ```bash
 uv run pytest tests/integration/test_baseline_behavior.py tests/integration/test_hooks.py tests/integration/test_constraints_and_wait.py -q
 ```
 
-If you touch the Snowflake-specific constraint path, also run:
+If you touch Snowflake-specific constraint behavior, also run:
 
 ```bash
 uv run pytest tests/integration/test_snowflake_constraints.py -q
 ```
 
-That Snowflake test is optional for contributors and will skip when Snowflake
-credentials are not present.
+That test will skip when Snowflake credentials are not present.
 
 ## Snowflake Policy
 
-Snowflake validation is intentionally not part of routine PR CI.
+Snowflake is not part of routine PR CI.
 
-Reasons:
-
-- GitHub does not expose repository secrets to untrusted fork PRs in the normal flow.
-- This project may rely on Snowflake trial accounts, so automated CI should not burn trial credits on every change.
-
-Because of that:
-
-- contributors are not required to provide GitHub secrets
-- contributors are not expected to fund routine Snowflake CI runs
-- maintainers can run the Snowflake workflow manually when a change justifies it
+- GitHub does not expose repository secrets to untrusted fork PRs.
+- This project may rely on Snowflake trial accounts, so routine CI should not
+  burn credits on every change.
+- Maintainers can run the Snowflake workflow manually when a change justifies it.
 
 If you do have your own Snowflake trial account and want to validate locally,
 populate `.env` or set these environment variables:
@@ -83,6 +76,9 @@ Please keep changes aligned with the package design:
 - native hook payload shape should be preserved
 - adapter-specific constraint logic should stay adapter-dispatched
 - DuckDB should remain the default required validation path
+- if you touch the materialization, diff it against dbt's upstream `test`
+  materialization before changing control flow
+- do not claim adapter support without adding or updating integration coverage
 
 ## Documentation
 

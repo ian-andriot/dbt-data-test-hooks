@@ -103,9 +103,10 @@ Package-managed hook keys are read only from:
 config:
   meta:
     test_pre_hook: ...
-    test_post_hook: ...
-    test_post_hook_on_pass: ...
-    test_post_hook_on_fail: ...
+    test_post_hook:
+      always: ...
+      on_pass: ...
+      on_fail: ...
 ```
 
 Each hook key accepts dbt-native hook payload shapes:
@@ -123,10 +124,10 @@ Constraint helpers live in [constraints.sql](macros/test_hooks/constraints.sql).
 
 Public macros:
 
-- `create_primary_key`
+- `primary_key`
 - `create_unique`
 - `create_not_null`
-- `create_foreign_key`
+- `foreign_key`
 
 The public macros dispatch by adapter. DuckDB and Snowflake have separate
 implementations.
@@ -156,6 +157,10 @@ Snowflake uses `ALTER TABLE ... ADD CONSTRAINT ...` for PK, UK, and FK, and
 
 The PK, UK, and FK helpers accept `rely=` and append `RELY` when requested.
 
+Snowflake also carries a separate explicit backup/restore path for model
+rollback flows. The public helpers are adapter-neutral, but the current
+implementation is Snowflake-only and uses clone/swap semantics underneath.
+
 ```mermaid
 flowchart LR
   A["post_hook_on_pass"] --> B["Snowflake constraint macro"]
@@ -174,15 +179,20 @@ The current Snowflake test fixture uses:
 
 The wait helper lives in [helpers.sql](macros/test_hooks/helpers.sql).
 
-`wait_for_tests_completion(...)` is kept small:
+`wait_for_tests(...)` does a small amount of coordination work:
 
 - it accepts one or more test relation names
 - it polls for stored-failure relations to exist
 - it raises on timeout
-- it does not attempt to build a scheduler or infer test dependencies
+- it does not build a scheduler or infer test dependencies
 
 This is a coordination primitive. It does not try to model full test
 dependencies.
+
+It also runs synchronously inside the current test execution. Large numbers of
+wait hooks, long polling windows, or circular waits can tie up dbt threads and
+make a run look stuck. If you need more than a small amount of sequencing,
+prefer a singular test or a higher-level orchestration step instead.
 
 ## Test Strategy
 
@@ -208,6 +218,7 @@ Snowflake coverage is implemented as a gated pytest integration test:
 - skipped when Snowflake credentials are absent
 - executes real dbt runs when credentials are present
 - verifies metadata for PK/UK/FK/not-null plus `RELY` vs non-`RELY`
+- verifies explicit Snowflake backup/restore helpers against a live account
 
 ## Known Limitations
 
@@ -226,12 +237,9 @@ The next natural expansion areas are:
 
 - more adapter-dispatched constraint implementations
 - additional adapter coverage beyond DuckDB and Snowflake
-- more expressive but still narrow test-orchestration helpers
-
-There is also a separate class of possible future features around
-deployment-oriented actions, for example:
-
-- blue/green cutover after successful validation
+- more expressive test-orchestration helpers
+- broader deployment-oriented helpers beyond the current explicit Snowflake
+  backup/restore path
 - rollback or model reversion after failed validation
 
 Those ideas are out of scope for the current implementation.

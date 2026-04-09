@@ -1,7 +1,7 @@
 version: 2
 
 macros:
-  - name: create_primary_key
+  - name: primary_key
     description: >
       Create a primary key constraint after a test completes. When called from a
       generic test, `columns` defaults to the current test column and `relation`
@@ -65,7 +65,7 @@ macros:
           Target relation to alter. Optional when dbt exposes the attached model
           relation in test context.
 
-  - name: create_foreign_key
+  - name: foreign_key
     description: >
       Create a foreign key constraint after a test completes. The child-side
       columns default to the current test column and attached model relation when
@@ -96,11 +96,13 @@ macros:
         description: >
           Snowflake-only option to append `RELY` to the created constraint.
 
-  - name: wait_for_tests_completion
+  - name: wait_for_tests
     description: >
       Poll for one or more test audit relations to exist before the current test
-      continues. This is intended for explicit, narrow sequencing rather than a
-      general dependency scheduler.
+      continues. Heavy use can tie up dbt threads because the polling happens
+      inside the current test execution. If you need more than a small amount
+      of sequencing, prefer a singular test or a higher-level orchestration
+      step.
     arguments:
       - name: test_names
         type: string | list[string]
@@ -125,9 +127,166 @@ macros:
           Optional database to search for test audit relations. Defaults to the
           current target database.
 
+  - name: backup_relation
+    description: >
+      Create a restorable backup of a relation before a risky change. On
+      Snowflake this is backed by zero-copy cloning. This helper is aimed at
+      explicit deployment or rollback flows. It currently supports Snowflake
+      tables only.
+    arguments:
+      - name: relation
+        type: relation
+        description: Target relation to back up.
+      - name: backup_relation
+        type: relation
+        description: >
+          Optional explicit backup relation. When omitted, the package creates
+          a relation in the same database and schema with the `backup_suffix`
+          appended to the identifier.
+      - name: backup_suffix
+        type: string
+        description: >
+          Optional explicit suffix used when `backup_relation` is omitted. When
+          omitted entirely, dbt's native backup naming convention is used.
+      - name: transient
+        type: boolean
+        description: >
+          Optional explicit Snowflake transient flag for contexts where dbt
+          model config is not available, such as `run-operation`.
+
+  - name: restore_relation
+    description: >
+      Restore a relation from a previously created backup. On Snowflake this
+      swaps the live and backup tables when both exist, or recreates the live
+      relation from the backup when it does not. It currently supports
+      Snowflake tables only.
+    arguments:
+      - name: relation
+        type: relation
+        description: Target live relation to restore.
+      - name: backup_relation
+        type: relation
+        description: Optional explicit backup relation to restore from.
+      - name: backup_suffix
+        type: string
+        description: >
+          Optional explicit suffix used when `backup_relation` is omitted. When
+          omitted entirely, dbt's native backup naming convention is used.
+      - name: transient
+        type: boolean
+        description: >
+          Optional explicit Snowflake transient flag for contexts where dbt
+          model config is not available, such as `run-operation`.
+
+  - name: drop_backup_relation
+    description: >
+      Remove a backup relation created by `backup_relation`. This is typically
+      the cleanup step after a successful validation.
+    arguments:
+      - name: relation
+        type: relation
+        description: Live relation associated with the backup.
+      - name: backup_relation
+        type: relation
+        description: Optional explicit backup relation to drop.
+      - name: backup_suffix
+        type: string
+        description: >
+          Optional explicit suffix used when `backup_relation` is omitted. When
+          omitted entirely, dbt's native backup naming convention is used.
+
+  - name: create_primary_key
+    description: Backward-compatible alias for `primary_key`.
+    arguments:
+      - name: columns
+        type: string | list[string]
+        description: Column name or column list to include in the primary key.
+      - name: relation
+        type: relation
+        description: Optional target relation to alter.
+      - name: constraint_name
+        type: string
+        description: Optional explicit constraint name.
+      - name: rely
+        type: boolean
+        description: Snowflake-only option to append `RELY`.
+
+  - name: create_foreign_key
+    description: Backward-compatible alias for `foreign_key`.
+    arguments:
+      - name: columns
+        type: string | list[string]
+        description: Child-side foreign key column name or column list.
+      - name: pk_relation
+        type: relation
+        description: Referenced parent relation.
+      - name: pk_columns
+        type: string | list[string]
+        description: Referenced parent column name or column list.
+      - name: fk_relation
+        type: relation
+        description: Optional explicit child relation.
+      - name: constraint_name
+        type: string
+        description: Optional explicit constraint name.
+      - name: rely
+        type: boolean
+        description: Snowflake-only option to append `RELY`.
+
+  - name: default__backup_relation
+    description: >
+      Internal default dispatched implementation for `backup_relation`. Raises
+      a compiler error for unsupported adapters.
+    arguments:
+      - name: relation
+        type: relation
+        description: Target relation to back up.
+      - name: backup_relation
+        type: relation
+        description: Optional explicit backup relation.
+      - name: backup_suffix
+        type: string
+        description: Suffix used when deriving a backup relation name.
+      - name: transient
+        type: boolean
+        description: Optional explicit transient flag.
+
+  - name: default__restore_relation
+    description: >
+      Internal default dispatched implementation for `restore_relation`.
+      Raises a compiler error for unsupported adapters.
+    arguments:
+      - name: relation
+        type: relation
+        description: Target live relation to restore.
+      - name: backup_relation
+        type: relation
+        description: Optional explicit backup relation.
+      - name: backup_suffix
+        type: string
+        description: Suffix used when deriving a backup relation name.
+      - name: transient
+        type: boolean
+        description: Optional explicit transient flag.
+
+  - name: default__drop_backup_relation
+    description: >
+      Internal default dispatched implementation for `drop_backup_relation`.
+      Raises a compiler error for unsupported adapters.
+    arguments:
+      - name: relation
+        type: relation
+        description: Live relation associated with the backup.
+      - name: backup_relation
+        type: relation
+        description: Optional explicit backup relation.
+      - name: backup_suffix
+        type: string
+        description: Suffix used when deriving a backup relation name.
+
   - name: default__create_primary_key
     description: >
-      Internal default dispatched implementation for `create_primary_key`. Raises
+      Internal default dispatched implementation for `primary_key`. Raises
       a compiler error for unsupported adapters.
     arguments:
       - name: columns
@@ -175,7 +334,7 @@ macros:
 
   - name: default__create_foreign_key
     description: >
-      Internal default dispatched implementation for `create_foreign_key`.
+      Internal default dispatched implementation for `foreign_key`.
       Raises a compiler error for unsupported adapters.
     arguments:
       - name: columns

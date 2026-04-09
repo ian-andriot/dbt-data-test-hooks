@@ -1,4 +1,4 @@
-{% macro wait_for_tests_completion(test_names, max_attempts=60, poll_interval=1, audit_schema=none, database_name=none) %}
+{% macro wait_for_tests(test_names, max_attempts=60, poll_interval=1, audit_schema=none, database_name=none) %}
     {% set names = test_names if test_names is iterable and (test_names is not string) else [test_names] %}
     {% set target_schema = audit_schema or schema %}
     {% set target_database = database_name or database %}

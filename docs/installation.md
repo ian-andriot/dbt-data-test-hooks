@@ -22,6 +22,7 @@ For local Snowflake testing, you can also copy the example environment file:
 cp .env.example .env
 ```
 
+
 ## Project Setup
 
 Add a root-project materialization shim so your project explicitly opts into
@@ -30,11 +31,11 @@ this package's `test` materialization:
 ```sql
 -- macros/materializations/tests/test.sql
 {% materialization test, default %}
-  {{ return(dbt_data_test_hooks.materialization_test_default()) }}
+  {{ return(data_test_hooks.materialization_test_default()) }}
 {% endmaterialization %}
 
 {% materialization test, adapter='snowflake' %}
-  {{ return(dbt_data_test_hooks.materialization_test_snowflake()) }}
+  {{ return(data_test_hooks.materialization_test_snowflake()) }}
 {% endmaterialization %}
 ```
 
@@ -44,7 +45,7 @@ built-in macros:
 ```yaml
 dispatch:
   - macro_namespace: dbt
-    search_order: ["dbt_data_test_hooks", "dbt"]
+    search_order: ["data_test_hooks", "dbt"]
 ```
 
 Once installed, this package globally overrides dbt's built-in

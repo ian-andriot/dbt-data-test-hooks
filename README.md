@@ -33,8 +33,8 @@ flowchart LR
 - [Version Support](#version-support)
 - [Current Limitations](#current-limitations)
 - [Documentation](#documentation)
-- [Alternative Setup (Deprecated)](#alternative-setup-deprecated)
-- [Attribution](#attribution)
+- [Design Notes](#design-notes)
+- [Common Use Cases](#common-use-cases)
 - [Roadmap](#roadmap)
 
 ## What This Is For
@@ -70,7 +70,9 @@ With this package, the same test can also drive follow-up behavior:
 ```sql
 {{ config(
     meta={
-      "test_post_hook_on_pass": "{{ dbt_data_test_hooks.create_primary_key(['order_id'], relation=ref('orders')) }}"
+      "test_post_hook": {
+        "on_pass": "{{ data_test_hooks.primary_key(['order_id'], relation=ref('orders')) }}"
+      }
     }
 ) }}
 
@@ -90,12 +92,19 @@ The current tested adapter story is:
 - DuckDB: primary tested path
 - Snowflake: implemented with gated validation
 
+| Adapter | Conditional Hooks | Constraint Helpers | Backup/Restore | Validation |
+|---|---|---|---|---|
+| DuckDB | Yes | PK, UNIQUE, NOT NULL | No | Local CI |
+| Snowflake | Yes | PK, UNIQUE, NOT NULL, FK, `RELY` | Yes | Manual/scheduled |
+| Other adapters | Unverified | Not implemented | Unverified | None |
+
 ## Current Limitations
 
 - The recommended setup uses a small root-project materialization shim.
 - Relation inference is not perfect, so some singular tests still need explicit `relation=`.
 - DuckDB foreign-key creation is skipped because DuckDB does not support adding FKs through `ALTER TABLE`.
 - Snowflake support is implemented, but routine CI does not run it by default because this project has been developed against trial-credit constraints.
+- Backup/restore helpers are Snowflake-only today, table-only, and meant for explicit deployment rollback flows.
 
 ## Documentation
 
@@ -108,7 +117,7 @@ For deeper docs, see:
 - [Architecture](ARCHITECTURE.md)
 - [Contributing](CONTRIBUTING.md)
 
-## How This Approach Came About
+## Design Notes
 
 This package stays close to dbt's upstream `test` materialization and adds hook
 resolution on top of it. That shape matches how dbt adapters handle tests:
@@ -121,17 +130,11 @@ resolution on top of it. That shape matches how dbt adapters handle tests:
 The implementation is centered on a materialization override plus a few
 adapter-dispatched helper macros.
 
-## Why Test-Scoped Hooks?
+Upstream references:
 
-Model hooks and run-end hooks do not execute at the lifecycle boundary of an
-individual data test.
-
-This package is for cases where you want:
-
-- hook behavior scoped to one test
-- different actions for pass vs fail
-- configuration close to the test definition itself
-- adapter-dispatched post-test actions such as constraint creation
+- dbt's default `test` materialization in the upstream adapter/global project code
+- dbt's Snowflake adapter wrapper around the default test materialization
+- the general constraint-automation direction demonstrated by `dbt_constraints`
 
 ## Common Use Cases
 
@@ -140,34 +143,12 @@ This package is for cases where you want:
 - Write audit or cleanup SQL only when a specific test fails.
 - Keep follow-up behavior on the test itself instead of in a separate job.
 
-## Attribution
-
-This package began as a fork of dbt's upstream default `test` materialization
-and keeps that shape so upstream dbt changes are easier to diff and absorb over
-time.
-
-The current implementation was influenced by:
-
-- dbt's default `test` materialization in the upstream adapter/global project code
-- dbt's Snowflake adapter wrapper around the default test materialization
-- the general constraint-automation direction demonstrated by `dbt_constraints`
-
-This package adapts those ideas into a test-hook-driven package focused on
-extending dbt data tests.
-
 ## Roadmap
 
 Likely next steps:
 
 - additional adapter support beyond DuckDB and Snowflake
 - deeper adapter-specific constraint implementations where semantics are strong enough to support
-- broader orchestration primitives beyond the current narrow wait hook
+- broader orchestration primitives beyond the current wait hook
 - richer validation guidance for cost-sensitive warehouses
-
-Ideas I am treating as exploratory and outside the current package contract:
-
-- blue/green deployment-oriented post-test actions
-- model reversion or rollback-oriented post-test actions
-
-Those deployment-oriented ideas are interesting, but they would need much
-stronger guardrails than the current SQL hook model.
+- broader deployment-oriented helpers beyond the current explicit Snowflake backup/restore path

@@ -6,7 +6,7 @@ Add the package to your project:
 
 ```yaml
 packages:
-  - package: ian-andriot/dbt_data_test_hooks
+  - package: ian-andriot/dbt-data-test-hooks
     version: 0.1.0
 ```
 

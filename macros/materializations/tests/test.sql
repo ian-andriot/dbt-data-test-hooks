@@ -3,11 +3,12 @@
   {% set relations = [] %}
   {% set limit = config.get('limit') %}
   {% set sql_header = config.get('sql_header') if flags.REQUIRE_SQL_HEADER_IN_TEST_CONFIGS else none %}
-  {% set meta = dbt_data_test_hooks.dbt_data_test_hooks__test_meta(model) %}
-  {% set pre_hooks = dbt_data_test_hooks.dbt_data_test_hooks__normalize_test_hooks(dbt_data_test_hooks.dbt_data_test_hooks__resolve_test_hook(meta, 'test_pre_hook')) %}
-  {% set post_hooks_always = dbt_data_test_hooks.dbt_data_test_hooks__normalize_test_hooks(dbt_data_test_hooks.dbt_data_test_hooks__resolve_test_hook(meta, 'test_post_hook')) %}
-  {% set post_hooks_on_pass = dbt_data_test_hooks.dbt_data_test_hooks__normalize_test_hooks(dbt_data_test_hooks.dbt_data_test_hooks__resolve_test_hook(meta, 'test_post_hook_on_pass')) %}
-  {% set post_hooks_on_fail = dbt_data_test_hooks.dbt_data_test_hooks__normalize_test_hooks(dbt_data_test_hooks.dbt_data_test_hooks__resolve_test_hook(meta, 'test_post_hook_on_fail')) %}
+  {% set meta = data_test_hooks.data_test_hooks__test_meta(model) %}
+  {% set pre_hooks = data_test_hooks.data_test_hooks__normalize_test_hooks(data_test_hooks.data_test_hooks__resolve_test_hook(meta, 'test_pre_hook')) %}
+  {% set raw_post_hooks = data_test_hooks.data_test_hooks__resolve_test_post_hook(meta) %}
+  {% set post_hooks_always = data_test_hooks.data_test_hooks__normalize_test_hooks(raw_post_hooks['always']) %}
+  {% set post_hooks_on_pass = data_test_hooks.data_test_hooks__normalize_test_hooks(raw_post_hooks['on_pass']) %}
+  {% set post_hooks_on_fail = data_test_hooks.data_test_hooks__normalize_test_hooks(raw_post_hooks['on_fail']) %}
 
   {% set sql_with_limit %}
     {{ get_limit_subquery_sql(sql, limit) }}
@@ -68,7 +69,7 @@
 
   {%- endcall %}
 
-  {% set post_hooks = dbt_data_test_hooks.dbt_data_test_hooks__resolved_test_post_hooks(
+  {% set post_hooks = data_test_hooks.data_test_hooks__resolved_test_post_hooks(
       post_hooks_always,
       post_hooks_on_pass,
       post_hooks_on_fail,

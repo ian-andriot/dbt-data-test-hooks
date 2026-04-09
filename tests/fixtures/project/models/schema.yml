@@ -9,8 +9,9 @@ models:
               config:
                 meta:
                   test_pre_hook: "insert into audit_log(event, node_name) values ('generic_pre', 'stg_orders_order_id')"
-                  test_post_hook: "insert into audit_log(event, node_name) values ('generic_always', 'stg_orders_order_id')"
-                  test_post_hook_on_pass: "insert into audit_log(event, node_name) values ('generic_pass', 'stg_orders_order_id')"
+                  test_post_hook:
+                    always: "insert into audit_log(event, node_name) values ('generic_always', 'stg_orders_order_id')"
+                    on_pass: "insert into audit_log(event, node_name) values ('generic_pass', 'stg_orders_order_id')"
           - unique
       - name: customer_id
         data_tests:
@@ -28,4 +29,5 @@ models:
           - not_null:
               config:
                 meta:
-                  test_post_hook_on_fail: "insert into audit_log(event, node_name) values ('generic_fail', 'stg_customers_email')"
+                  test_post_hook:
+                    on_fail: "insert into audit_log(event, node_name) values ('generic_fail', 'stg_customers_email')"

@@ -32,7 +32,7 @@ def test_generic_hooks(dbt_runner, profiles_dir):
     dbt_runner(["run"])
     dbt_runner(["run-operation", "create_audit_log"])
     dbt_runner(["run-operation", "clear_audit_log"])
-    dbt_runner(["test", "--select", "stg_orders", "stg_customers"], expect_pass=False)
+    dbt_runner(["test", "--select", "stg_orders", "stg_customers", "--exclude", "test_type:singular"], expect_pass=False)
 
     events = _fetch_events(profiles_dir / "integration.duckdb")
     assert "generic_pre" in events

@@ -1,17 +1,15 @@
-name: dbt_data_test_hooks
+name: data_test_hooks
 version: 0.1.0
 config-version: 2
 require-dbt-version: [">=1.9.0", "<2.0.0"]
 
-profile: dbt_data_test_hooks
+profile: data_test_hooks
 
 macro-paths: ["macros"]
 test-paths: ["tests/package"]
 dispatch:
   - macro_namespace: dbt
-    search_order: ["dbt_data_test_hooks", "dbt"]
-flags:
-  require_explicit_package_overrides_for_builtin_materializations: false
+    search_order: ["data_test_hooks", "dbt"]
 clean-targets:
   - target
   - dbt_packages

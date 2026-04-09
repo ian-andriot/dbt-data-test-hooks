@@ -1,7 +1,7 @@
 {{
     config(
         meta={
-            "test_pre_hook": "{{ dbt_data_test_hooks.wait_for_tests_completion(['wait_target'], max_attempts=1, poll_interval=0) }}"
+            "test_pre_hook": "{{ data_test_hooks.wait_for_tests(['wait_target'], max_attempts=1, poll_interval=0) }}"
         }
     )
 }}

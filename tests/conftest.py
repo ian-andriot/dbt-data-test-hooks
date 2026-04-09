@@ -47,7 +47,7 @@ def profiles_dir(tmp_path: Path) -> Path:
 
 def write_duckdb_profile(profiles_dir: Path, target_name: str = "duckdb") -> None:
     profile = f"""
-dbt_data_test_hooks:
+data_test_hooks:
   target: {target_name}
   outputs:
     {target_name}:
@@ -72,7 +72,7 @@ def write_snowflake_profile(profiles_dir: Path) -> bool:
         return False
 
     profile = f"""
-dbt_data_test_hooks:
+data_test_hooks:
   target: snowflake
   outputs:
     snowflake:

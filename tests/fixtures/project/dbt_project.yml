@@ -2,7 +2,7 @@ name: integration_project
 version: 1.0.0
 config-version: 2
 
-profile: dbt_data_test_hooks
+profile: data_test_hooks
 
 model-paths: ["models"]
 seed-paths: ["seeds"]
@@ -10,7 +10,7 @@ macro-paths: ["macros"]
 test-paths: ["tests"]
 dispatch:
   - macro_namespace: dbt
-    search_order: ["dbt_data_test_hooks", "dbt"]
+    search_order: ["data_test_hooks", "dbt"]
 
 packages-install-path: dbt_packages
 

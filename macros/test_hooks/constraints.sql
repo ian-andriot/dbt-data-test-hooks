@@ -56,6 +56,77 @@
 {% endmacro %}
 
 
+{% macro data_test_hooks__resolve_graph_target_relation(relation=none, target_name='target relation') %}
+    {% if relation is not none %}
+        {{ return(relation) }}
+    {% endif %}
+
+    {% set attached_node = none %}
+    {% if model.get('attached_node') %}
+        {% if graph.nodes.get(model['attached_node']) %}
+            {% set attached_node = graph.nodes[model['attached_node']] %}
+        {% elif graph.sources.get(model['attached_node']) %}
+            {% set attached_node = graph.sources[model['attached_node']] %}
+        {% endif %}
+    {% endif %}
+
+    {% if attached_node is none and model.get('depends_on') and model['depends_on'].get('nodes') %}
+        {% for dependency in model['depends_on']['nodes'] %}
+            {% if attached_node is none %}
+                {% if graph.nodes.get(dependency) %}
+                    {% set candidate = graph.nodes[dependency] %}
+                    {% if candidate.resource_type != 'test' %}
+                        {% set attached_node = candidate %}
+                    {% endif %}
+                {% elif graph.sources.get(dependency) %}
+                    {% set attached_node = graph.sources[dependency] %}
+                {% endif %}
+            {% endif %}
+        {% endfor %}
+    {% endif %}
+
+    {% if attached_node is none and model.get('sources') and (model['sources'] | length) > 0 %}
+        {% set source_reference = model['sources'][0] %}
+        {{ return(source(source_reference[0], source_reference[1])) }}
+    {% endif %}
+
+    {% if attached_node %}
+        {{ return(api.Relation.create(
+            database=attached_node.database,
+            schema=attached_node.schema,
+            identifier=attached_node.alias or attached_node.identifier or attached_node.name
+        )) }}
+    {% endif %}
+
+    {{ exceptions.raise_compiler_error("Could not resolve a " ~ target_name ~ ". Pass `relation=` explicitly.") }}
+{% endmacro %}
+
+
+{% macro data_test_hooks__resolve_constraint_columns(columns=none, macro_name='constraint helper') %}
+    {% if columns is string %}
+        {{ return([columns]) }}
+    {% endif %}
+
+    {% if columns is not none %}
+        {{ return(columns) }}
+    {% endif %}
+
+    {% if column_name is defined and column_name %}
+        {{ return([column_name]) }}
+    {% endif %}
+
+    {% if model.get('column_name') %}
+        {{ return([model['column_name']]) }}
+    {% endif %}
+
+    {% if model.get('test_metadata') and model['test_metadata'].get('kwargs') and model['test_metadata']['kwargs'].get('column_name') %}
+        {{ return([model['test_metadata']['kwargs']['column_name']]) }}
+    {% endif %}
+
+    {{ exceptions.raise_compiler_error("Could not resolve columns for " ~ macro_name ~ ". Pass `columns=` explicitly.") }}
+{% endmacro %}
+
+
 {% macro data_test_hooks__resolve_backup_relation(target_relation, backup_relation=none, backup_suffix=none) %}
     {% if backup_relation is not none %}
         {{ return(backup_relation) }}
@@ -105,23 +176,8 @@
 
 
 {% macro duckdb__create_primary_key(columns, relation=none, constraint_name=none, rely=none) %}
-    {% if relation is not none %}
-        {% set target_relation = relation %}
-    {% elif model.get('attached_node') and graph.nodes.get(model['attached_node']) %}
-        {% set attached_node = graph.nodes[model['attached_node']] %}
-        {% set target_relation = api.Relation.create(database=attached_node.database, schema=attached_node.schema, identifier=attached_node.alias) %}
-    {% else %}
-        {{ exceptions.raise_compiler_error("Could not resolve a target relation for create_primary_key. Pass `relation=` explicitly.") }}
-    {% endif %}
-    {% if columns is string %}
-        {% set resolved_columns = [columns] %}
-    {% elif columns is not none %}
-        {% set resolved_columns = columns %}
-    {% elif column_name is defined and column_name %}
-        {% set resolved_columns = [column_name] %}
-    {% else %}
-        {{ exceptions.raise_compiler_error("Could not resolve columns for create_primary_key. Pass `columns=` explicitly.") }}
-    {% endif %}
+    {% set target_relation = data_test_hooks.data_test_hooks__resolve_graph_target_relation(relation, 'target relation for create_primary_key') %}
+    {% set resolved_columns = data_test_hooks.data_test_hooks__resolve_constraint_columns(columns, 'create_primary_key') %}
     {% set column_csv = resolved_columns | join(', ') %}
     {% do run_query("alter table " ~ target_relation ~ " add primary key (" ~ column_csv ~ ")") %}
     {{ return('') }}
@@ -129,23 +185,8 @@
 
 
 {% macro duckdb__create_unique(columns, relation=none, constraint_name=none, rely=none) %}
-    {% if relation is not none %}
-        {% set target_relation = relation %}
-    {% elif model.get('attached_node') and graph.nodes.get(model['attached_node']) %}
-        {% set attached_node = graph.nodes[model['attached_node']] %}
-        {% set target_relation = api.Relation.create(database=attached_node.database, schema=attached_node.schema, identifier=attached_node.alias) %}
-    {% else %}
-        {{ exceptions.raise_compiler_error("Could not resolve a target relation for create_unique. Pass `relation=` explicitly.") }}
-    {% endif %}
-    {% if columns is string %}
-        {% set resolved_columns = [columns] %}
-    {% elif columns is not none %}
-        {% set resolved_columns = columns %}
-    {% elif column_name is defined and column_name %}
-        {% set resolved_columns = [column_name] %}
-    {% else %}
-        {{ exceptions.raise_compiler_error("Could not resolve columns for create_unique. Pass `columns=` explicitly.") }}
-    {% endif %}
+    {% set target_relation = data_test_hooks.data_test_hooks__resolve_graph_target_relation(relation, 'target relation for create_unique') %}
+    {% set resolved_columns = data_test_hooks.data_test_hooks__resolve_constraint_columns(columns, 'create_unique') %}
     {% set index_name = constraint_name or (target_relation.identifier ~ "_" ~ (resolved_columns | join('_')) ~ "_uk") %}
     {% set column_csv = resolved_columns | join(', ') %}
     {% do run_query("create unique index if not exists " ~ index_name ~ " on " ~ target_relation ~ " (" ~ column_csv ~ ")") %}
@@ -154,23 +195,8 @@
 
 
 {% macro duckdb__create_not_null(columns, relation=none) %}
-    {% if relation is not none %}
-        {% set target_relation = relation %}
-    {% elif model.get('attached_node') and graph.nodes.get(model['attached_node']) %}
-        {% set attached_node = graph.nodes[model['attached_node']] %}
-        {% set target_relation = api.Relation.create(database=attached_node.database, schema=attached_node.schema, identifier=attached_node.alias) %}
-    {% else %}
-        {{ exceptions.raise_compiler_error("Could not resolve a target relation for create_not_null. Pass `relation=` explicitly.") }}
-    {% endif %}
-    {% if columns is string %}
-        {% set resolved_columns = [columns] %}
-    {% elif columns is not none %}
-        {% set resolved_columns = columns %}
-    {% elif column_name is defined and column_name %}
-        {% set resolved_columns = [column_name] %}
-    {% else %}
-        {{ exceptions.raise_compiler_error("Could not resolve columns for create_not_null. Pass `columns=` explicitly.") }}
-    {% endif %}
+    {% set target_relation = data_test_hooks.data_test_hooks__resolve_graph_target_relation(relation, 'target relation for create_not_null') %}
+    {% set resolved_columns = data_test_hooks.data_test_hooks__resolve_constraint_columns(columns, 'create_not_null') %}
     {% for column in resolved_columns %}
         {% do run_query("alter table " ~ target_relation ~ " alter column " ~ column ~ " set not null") %}
     {% endfor %}
@@ -179,23 +205,8 @@
 
 
 {% macro duckdb__create_foreign_key(columns, pk_relation, pk_columns, fk_relation=none, constraint_name=none, rely=none) %}
-    {% if fk_relation is not none %}
-        {% set _child_relation = fk_relation %}
-    {% elif model.get('attached_node') and graph.nodes.get(model['attached_node']) %}
-        {% set attached_node = graph.nodes[model['attached_node']] %}
-        {% set _child_relation = api.Relation.create(database=attached_node.database, schema=attached_node.schema, identifier=attached_node.alias) %}
-    {% else %}
-        {{ exceptions.raise_compiler_error("Could not resolve a target relation for create_foreign_key. Pass `fk_relation=` explicitly.") }}
-    {% endif %}
-    {% if columns is string %}
-        {% set _child_columns = [columns] %}
-    {% elif columns is not none %}
-        {% set _child_columns = columns %}
-    {% elif column_name is defined and column_name %}
-        {% set _child_columns = [column_name] %}
-    {% else %}
-        {{ exceptions.raise_compiler_error("Could not resolve columns for create_foreign_key. Pass `columns=` explicitly.") }}
-    {% endif %}
+    {% set _child_relation = data_test_hooks.data_test_hooks__resolve_graph_target_relation(fk_relation, 'target relation for create_foreign_key') %}
+    {% set _child_columns = data_test_hooks.data_test_hooks__resolve_constraint_columns(columns, 'create_foreign_key') %}
     {% if pk_relation is none %}
         {{ exceptions.raise_compiler_error("create_foreign_key requires `pk_relation=`.") }}
     {% endif %}
@@ -208,23 +219,8 @@
 
 
 {% macro snowflake__create_primary_key(columns, relation=none, constraint_name=none, rely=none) %}
-    {% if relation is not none %}
-        {% set target_relation = relation %}
-    {% elif model.get('attached_node') and graph.nodes.get(model['attached_node']) %}
-        {% set attached_node = graph.nodes[model['attached_node']] %}
-        {% set target_relation = api.Relation.create(database=attached_node.database, schema=attached_node.schema, identifier=attached_node.alias) %}
-    {% else %}
-        {{ exceptions.raise_compiler_error("Could not resolve a target relation for create_primary_key. Pass `relation=` explicitly.") }}
-    {% endif %}
-    {% if columns is string %}
-        {% set resolved_columns = [columns] %}
-    {% elif columns is not none %}
-        {% set resolved_columns = columns %}
-    {% elif column_name is defined and column_name %}
-        {% set resolved_columns = [column_name] %}
-    {% else %}
-        {{ exceptions.raise_compiler_error("Could not resolve columns for create_primary_key. Pass `columns=` explicitly.") }}
-    {% endif %}
+    {% set target_relation = data_test_hooks.data_test_hooks__resolve_graph_target_relation(relation, 'target relation for create_primary_key') %}
+    {% set resolved_columns = data_test_hooks.data_test_hooks__resolve_constraint_columns(columns, 'create_primary_key') %}
     {% set resolved_name = constraint_name or (target_relation.identifier ~ "_" ~ (resolved_columns | join('_')) ~ "_PK") | upper %}
     {% set column_csv = resolved_columns | join(', ') %}
     {% set rely_sql = " rely" if rely else "" %}
@@ -234,23 +230,8 @@
 
 
 {% macro snowflake__create_unique(columns, relation=none, constraint_name=none, rely=none) %}
-    {% if relation is not none %}
-        {% set target_relation = relation %}
-    {% elif model.get('attached_node') and graph.nodes.get(model['attached_node']) %}
-        {% set attached_node = graph.nodes[model['attached_node']] %}
-        {% set target_relation = api.Relation.create(database=attached_node.database, schema=attached_node.schema, identifier=attached_node.alias) %}
-    {% else %}
-        {{ exceptions.raise_compiler_error("Could not resolve a target relation for create_unique. Pass `relation=` explicitly.") }}
-    {% endif %}
-    {% if columns is string %}
-        {% set resolved_columns = [columns] %}
-    {% elif columns is not none %}
-        {% set resolved_columns = columns %}
-    {% elif column_name is defined and column_name %}
-        {% set resolved_columns = [column_name] %}
-    {% else %}
-        {{ exceptions.raise_compiler_error("Could not resolve columns for create_unique. Pass `columns=` explicitly.") }}
-    {% endif %}
+    {% set target_relation = data_test_hooks.data_test_hooks__resolve_graph_target_relation(relation, 'target relation for create_unique') %}
+    {% set resolved_columns = data_test_hooks.data_test_hooks__resolve_constraint_columns(columns, 'create_unique') %}
     {% set resolved_name = constraint_name or (target_relation.identifier ~ "_" ~ (resolved_columns | join('_')) ~ "_UK") | upper %}
     {% set column_csv = resolved_columns | join(', ') %}
     {% set rely_sql = " rely" if rely else "" %}
@@ -260,23 +241,8 @@
 
 
 {% macro snowflake__create_not_null(columns, relation=none) %}
-    {% if relation is not none %}
-        {% set target_relation = relation %}
-    {% elif model.get('attached_node') and graph.nodes.get(model['attached_node']) %}
-        {% set attached_node = graph.nodes[model['attached_node']] %}
-        {% set target_relation = api.Relation.create(database=attached_node.database, schema=attached_node.schema, identifier=attached_node.alias) %}
-    {% else %}
-        {{ exceptions.raise_compiler_error("Could not resolve a target relation for create_not_null. Pass `relation=` explicitly.") }}
-    {% endif %}
-    {% if columns is string %}
-        {% set resolved_columns = [columns] %}
-    {% elif columns is not none %}
-        {% set resolved_columns = columns %}
-    {% elif column_name is defined and column_name %}
-        {% set resolved_columns = [column_name] %}
-    {% else %}
-        {{ exceptions.raise_compiler_error("Could not resolve columns for create_not_null. Pass `columns=` explicitly.") }}
-    {% endif %}
+    {% set target_relation = data_test_hooks.data_test_hooks__resolve_graph_target_relation(relation, 'target relation for create_not_null') %}
+    {% set resolved_columns = data_test_hooks.data_test_hooks__resolve_constraint_columns(columns, 'create_not_null') %}
     {% for column in resolved_columns %}
         {% do run_query("alter table " ~ target_relation ~ " modify column " ~ column ~ " set not null") %}
     {% endfor %}
@@ -285,23 +251,8 @@
 
 
 {% macro snowflake__create_foreign_key(columns, pk_relation, pk_columns, fk_relation=none, constraint_name=none, rely=none) %}
-    {% if fk_relation is not none %}
-        {% set child_relation = fk_relation %}
-    {% elif model.get('attached_node') and graph.nodes.get(model['attached_node']) %}
-        {% set attached_node = graph.nodes[model['attached_node']] %}
-        {% set child_relation = api.Relation.create(database=attached_node.database, schema=attached_node.schema, identifier=attached_node.alias) %}
-    {% else %}
-        {{ exceptions.raise_compiler_error("Could not resolve a target relation for create_foreign_key. Pass `fk_relation=` explicitly.") }}
-    {% endif %}
-    {% if columns is string %}
-        {% set child_columns = [columns] %}
-    {% elif columns is not none %}
-        {% set child_columns = columns %}
-    {% elif column_name is defined and column_name %}
-        {% set child_columns = [column_name] %}
-    {% else %}
-        {{ exceptions.raise_compiler_error("Could not resolve columns for create_foreign_key. Pass `columns=` explicitly.") }}
-    {% endif %}
+    {% set child_relation = data_test_hooks.data_test_hooks__resolve_graph_target_relation(fk_relation, 'target relation for create_foreign_key') %}
+    {% set child_columns = data_test_hooks.data_test_hooks__resolve_constraint_columns(columns, 'create_foreign_key') %}
     {% if pk_relation is none %}
         {{ exceptions.raise_compiler_error("create_foreign_key requires `pk_relation=`.") }}
     {% endif %}

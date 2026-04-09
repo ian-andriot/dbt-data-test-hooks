@@ -11,6 +11,13 @@
 {% endmacro %}
 
 
+{% test has_rows(model) %}
+    select *
+    from {{ model }}
+    where 1 = 0
+{% endtest %}
+
+
 {% macro backup_relation_for_test(identifier, backup_identifier=none) %}
     {% set relation = adapter.get_relation(database=target.database, schema=target.schema, identifier=identifier) %}
     {% set backup_relation = none %}

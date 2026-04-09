@@ -1,5 +1,20 @@
 version: 2
 
+sources:
+  - name: raw
+    schema: main
+    tables:
+      - name: orders
+        columns:
+          - name: status
+            data_tests:
+              - not_null:
+                  config:
+                    tags: ["inference_source"]
+                    meta:
+                      test_post_hook:
+                        on_pass: "{{ data_test_hooks.create_not_null() }}"
+
 models:
   - name: stg_orders
     columns:
@@ -19,6 +34,14 @@ models:
               arguments:
                 to: ref('stg_customers')
                 field: customer_id
+  - name: stg_inference_target
+    data_tests:
+      - has_rows:
+          config:
+            tags: ["inference_model_level"]
+            meta:
+              test_post_hook:
+                on_pass: "{{ data_test_hooks.primary_key(columns=['order_id']) }}"
   - name: stg_customers
     columns:
       - name: customer_id

@@ -54,3 +54,9 @@ Current repository automation:
 
 Routine GitHub PR CI runs DuckDB only. Snowflake validation lives in a separate
 workflow so trial-account credits are not consumed on every pull request.
+
+## Production Caveats
+
+- The local DuckDB suite is the required baseline, but it does not stand in for Snowflake semantics around `RELY`, clone-based rollback, or foreign keys.
+- `wait_for_tests(...)` is only validated on DuckDB.
+- Singular tests that rely on implicit relation or column inference need extra scrutiny. When in doubt, pass `relation=` and `columns=` explicitly.

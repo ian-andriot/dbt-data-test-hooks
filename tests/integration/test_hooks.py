@@ -5,7 +5,7 @@ import duckdb
 
 def _fetch_events(database_path):
     with duckdb.connect(str(database_path)) as con:
-        return [row[0] for row in con.execute("select event from audit_log order by event").fetchall()]
+        return [row[0] for row in con.execute("select event from audit_log order by rowid").fetchall()]
 
 
 def test_singular_hooks(dbt_runner, profiles_dir):
@@ -15,15 +15,24 @@ def test_singular_hooks(dbt_runner, profiles_dir):
     dbt_runner(["run-operation", "create_audit_log"])
     dbt_runner(["run-operation", "clear_audit_log"])
     dbt_runner(["test", "--select", "hook_pass"], expect_pass=True)
-    dbt_runner(["test", "--select", "hook_fail"], expect_pass=False)
 
     events = _fetch_events(profiles_dir / "integration.duckdb")
-    assert "singular_pre" in events
-    assert "singular_pre_outside" in events
-    assert "singular_always" in events
-    assert "singular_pass" in events
-    assert "singular_fail_always" in events
-    assert "singular_fail" in events
+    assert events == [
+        "singular_pre_outside",
+        "singular_pre",
+        "singular_always",
+        "singular_pass",
+        "singular_always_outside",
+    ]
+
+    dbt_runner(["run-operation", "clear_audit_log"])
+    dbt_runner(["test", "--select", "hook_fail"], expect_pass=False)
+    events = _fetch_events(profiles_dir / "integration.duckdb")
+    assert events == [
+        "singular_fail_always",
+        "singular_fail",
+        "singular_fail_outside",
+    ]
 
 
 def test_generic_hooks(dbt_runner, profiles_dir):
@@ -39,3 +48,12 @@ def test_generic_hooks(dbt_runner, profiles_dir):
     assert "generic_always" in events
     assert "generic_pass" in events
     assert "generic_fail" in events
+
+
+def test_singular_hook_relation_inference_failure_is_explicit(dbt_runner):
+    dbt_runner(["deps"])
+    dbt_runner(["seed"])
+    dbt_runner(["run"])
+    result = dbt_runner(["test", "--select", "singular_inference_ambiguous"], expect_pass=False)
+
+    assert "Could not resolve a target relation for create_not_null" in result.stdout

@@ -79,6 +79,38 @@ Fail-only audit hook:
 ) }}
 ```
 
+Minimal copy-paste success path:
+
+```sql
+{{ config(
+    meta={
+      "test_post_hook": {
+        "on_pass": "{{ data_test_hooks.primary_key(['order_id'], relation=ref('stg_orders')) }}"
+      }
+    }
+) }}
+
+select *
+from {{ ref('stg_orders') }}
+where order_id is null
+```
+
+Minimal copy-paste failure path:
+
+```sql
+{{ config(
+    meta={
+      "test_post_hook": {
+        "on_fail": "insert into audit_log(event_name) values ('failed_validation')"
+      }
+    }
+) }}
+
+select *
+from {{ ref('stg_orders') }}
+where status = 'returned'
+```
+
 Hook dict with `transaction: false`:
 
 ```sql
@@ -149,7 +181,7 @@ Wait for one or more test failure relations to exist before continuing:
 Use this sparingly. The wait hook polls inside the current dbt test execution,
 so heavy use can tie up threads and make runs look stalled. If you need more
 than a small amount of sequencing, prefer a singular test or a higher-level
-orchestration step instead.
+orchestration step instead. `wait_for_tests(...)` currently supports DuckDB only.
 
 Wait for multiple tests before continuing:
 

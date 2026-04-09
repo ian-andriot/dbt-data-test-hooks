@@ -86,17 +86,21 @@ where order_id is null
 - package version: `0.1.0`
 - dbt Core: `>=1.9.0, <2.0.0`
 - Python for local development in this repository: `3.13`
+- tested in this repository:
+  - `dbt-core==1.11.7`
+  - `dbt-duckdb==1.10.1`
+  - `dbt-snowflake==1.11.3`
 
 The current tested adapter story is:
 
 - DuckDB: primary tested path
 - Snowflake: implemented with gated validation
 
-| Adapter | Conditional Hooks | Constraint Helpers | Backup/Restore | Validation |
+| Adapter | Conditional Hooks | Constraint Helpers | Wait Hook | Backup/Restore | Validation |
 |---|---|---|---|---|
-| DuckDB | Yes | PK, UNIQUE, NOT NULL | No | Local CI |
-| Snowflake | Yes | PK, UNIQUE, NOT NULL, FK, `RELY` | Yes | Manual/scheduled |
-| Other adapters | Unverified | Not implemented | Unverified | None |
+| DuckDB | Yes | PK, UNIQUE, NOT NULL | Yes | No | Local CI |
+| Snowflake | Yes | PK, UNIQUE, NOT NULL, FK, `RELY` | No | Yes | Manual/scheduled |
+| Other adapters | No | No | No | No | None |
 
 ## Current Limitations
 
@@ -104,7 +108,15 @@ The current tested adapter story is:
 - Relation inference is not perfect, so some singular tests still need explicit `relation=`.
 - DuckDB foreign-key creation is skipped because DuckDB does not support adding FKs through `ALTER TABLE`.
 - Snowflake support is implemented, but routine CI does not run it by default because this project has been developed against trial-credit constraints.
+- `wait_for_tests(...)` is DuckDB-only right now.
 - Backup/restore helpers are Snowflake-only today, table-only, and meant for explicit deployment rollback flows.
+
+## Production Caveats
+
+- This package overrides dbt's built-in `test` materialization, so every dbt upgrade should include a diff against the upstream materialization.
+- Generic test inference is strongest for model-attached and source-attached column tests. Singular tests and unusual custom test contexts should pass `relation=` and `columns=` explicitly.
+- `wait_for_tests(...)` blocks the current dbt worker while it polls. Do not treat it as a general scheduler.
+- Unsupported adapters should be treated as unsupported, not as "maybe works." The package only validates DuckDB and Snowflake today.
 
 ## Documentation
 

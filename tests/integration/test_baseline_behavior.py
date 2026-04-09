@@ -35,3 +35,25 @@ def test_store_failures_still_works(dbt_runner, profiles_dir):
         ).fetchone()[0]
 
     assert relation_count == 1
+
+
+def test_store_failures_and_post_hooks_can_run_together(dbt_runner, profiles_dir):
+    dbt_runner(["deps"])
+    dbt_runner(["seed"])
+    dbt_runner(["run"])
+    dbt_runner(["run-operation", "create_audit_log"])
+    dbt_runner(["run-operation", "clear_audit_log"])
+    dbt_runner(["test", "--select", "store_failures_with_hook"], expect_pass=False)
+
+    with duckdb.connect(str(profiles_dir / "integration.duckdb")) as con:
+        relation_count = con.execute(
+            """
+            select count(*)
+            from information_schema.tables
+            where table_name = 'store_failures_with_hook'
+            """
+        ).fetchone()[0]
+        events = [row[0] for row in con.execute("select event from audit_log order by rowid").fetchall()]
+
+    assert relation_count == 1
+    assert events == ["store_failures_always"]

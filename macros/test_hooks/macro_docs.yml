@@ -102,7 +102,7 @@ macros:
       continues. Heavy use can tie up dbt threads because the polling happens
       inside the current test execution. If you need more than a small amount
       of sequencing, prefer a singular test or a higher-level orchestration
-      step.
+      step. This helper currently supports DuckDB only.
     arguments:
       - name: test_names
         type: string | list[string]
@@ -114,8 +114,8 @@ macros:
       - name: poll_interval
         type: integer
         description: >
-          Polling interval placeholder kept for API compatibility. The current
-          implementation loops without sleeping between attempts.
+          Number of seconds to wait between polling attempts on supported
+          adapters.
       - name: audit_schema
         type: string
         description: >
@@ -250,6 +250,27 @@ macros:
       - name: transient
         type: boolean
         description: Optional explicit transient flag.
+
+  - name: default__wait_for_tests
+    description: >
+      Internal default dispatched implementation for `wait_for_tests`. Raises a
+      compiler error for unsupported adapters.
+    arguments:
+      - name: test_names
+        type: string | list[string]
+        description: Test audit relation identifier or list of identifiers to wait for.
+      - name: max_attempts
+        type: integer
+        description: Maximum number of polling iterations before timing out.
+      - name: poll_interval
+        type: integer
+        description: Number of seconds to wait between polling attempts.
+      - name: audit_schema
+        type: string
+        description: Optional schema to search for test audit relations.
+      - name: database_name
+        type: string
+        description: Optional database to search for test audit relations.
 
   - name: default__restore_relation
     description: >

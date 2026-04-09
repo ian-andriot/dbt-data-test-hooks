@@ -102,6 +102,24 @@ If you do not, install it first:
 brew install changie
 ```
 
+## Releases
+
+Maintainers should prepare releases through the `Prepare Release` GitHub Actions
+workflow.
+
+That workflow:
+
+- runs `changie batch <version>`
+- runs `changie merge`
+- opens a release pull request with the generated `CHANGELOG.md` update
+
+After that PR merges, tag the release from `main`:
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
 ## Commits
 
 Small, scoped commits are preferred over one large mixed commit.

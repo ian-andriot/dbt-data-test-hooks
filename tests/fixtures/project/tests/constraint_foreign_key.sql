@@ -4,10 +4,12 @@
 {{
     config(
         meta={
-            "test_post_hook_on_pass": [
-                "{{ dbt_data_test_hooks.create_primary_key(['customer_id'], relation=ref('stg_customers'), rely=target.type == 'snowflake') }}",
-                "{{ dbt_data_test_hooks.create_foreign_key(['customer_id'], pk_relation=ref('stg_customers'), pk_columns=['customer_id'], fk_relation=ref('stg_orders'), rely=target.type == 'snowflake') }}"
-            ]
+            "test_post_hook": {
+                "on_pass": [
+                    "{{ data_test_hooks.primary_key(['customer_id'], relation=ref('stg_customers'), rely=target.type == 'snowflake') }}",
+                    "{{ data_test_hooks.foreign_key(['customer_id'], pk_relation=ref('stg_customers'), pk_columns=['customer_id'], fk_relation=ref('stg_orders'), rely=target.type == 'snowflake') }}"
+                ]
+            }
         }
     )
 }}

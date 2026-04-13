@@ -166,77 +166,8 @@ models:
                       {{ data_test_hooks.create_not_null(relation=ref('stg_orders')) }}
 ```
 
-Composite validation that runs multiple generic tests as one dbt test:
-
-```yaml
-models:
-  - name: mart_orders
-    data_tests:
-      - data_test_hooks.composite:
-          arguments:
-            tests:
-              - not_null:
-                  arguments:
-                    column_name: order_id
-              - unique:
-                  arguments:
-                    column_name: order_id
-              - accepted_values:
-                  arguments:
-                    column_name: status
-                    values: ["placed", "shipped", "returned"]
-              - dbt_utils.expression_is_true:
-                  expression: "order_total >= 0"
-              - query:
-                  name: valid_discount
-                  sql: |
-                    select *
-                    from __model__
-                    where discount_amount < 0
-          config:
-            meta:
-              test_post_hook:
-                on_fail: "{{ data_test_hooks.restore_relation_from_time_travel(relation=ref('mart_orders')) }}"
-```
-
-The composite test returns one failure-summary row per failed child test. Use
-the same generic test shape you would use under `data_tests`. Child test
-arguments can use current `arguments:` syntax or legacy direct keys. Put
-`config:` on the composite test itself, not on child tests.
-
-Use `query` when a condition is easier to write directly than to express as a
-generic test. The query must return the failing rows. Composite replaces literal
-`__model__` with the relation under test and, for column-level composites,
-`__column_name__` with the current column. It does not render arbitrary Jinja
-inside the query string.
-
-Column-level composite tests pass the current column into child tests that need
-`column_name`, so this is enough:
-
-```yaml
-models:
-  - name: mart_orders
-    columns:
-      - name: order_id
-        data_tests:
-          - data_test_hooks.composite:
-              arguments:
-                tests:
-                  - not_null
-                  - unique
-                  - query:
-                      name: positive_order_id
-                      sql: |
-                        select *
-                        from __model__
-                        where __column_name__ <= 0
-```
-
-The convenience resolver supports dbt's built-in `not_null`, `unique`,
-`accepted_values`, and `relationships` tests. Package tests can use normal
-qualified names such as `dbt_utils.expression_is_true` when this package has
-explicit support for them. Use `query` for project-specific checks that do not
-need to be reusable generic tests.
+For composite validations that combine several checks into one dbt test result,
+see [Composite Data Tests](composite.md).
 
 ## Built-In Macros
 
@@ -268,88 +199,7 @@ If a validation depends on multiple conditions, use a singular test for fully
 custom SQL or the composite generic test when the checks fit supported generic
 tests plus inline `query` checks.
 
-## Snowflake Rollback Helpers
-
-Snowflake can use the package as an explicit backup-and-restore helper around a
-model deployment flow:
-
-```yaml
-models:
-  - name: my_incremental_model
-    config:
-      pre-hook:
-        - "{{ data_test_hooks.backup_relation(relation=this) }}"
-```
-
-Then, on a failing validation path:
-
-```sql
-{{ config(
-    meta={
-      "test_post_hook": {
-        "on_fail": "{{ data_test_hooks.restore_relation(relation=ref('my_incremental_model')) }}"
-      }
-    }
-) }}
-```
-
-And after a successful validation:
-
-```sql
-{{ config(
-    meta={
-      "test_post_hook": {
-        "on_pass": "{{ data_test_hooks.drop_backup_relation(relation=ref('my_incremental_model')) }}"
-      }
-    }
-) }}
-```
-
-This stays explicit. The package does not try to infer which dbt statement to
-rewind or what model strategy just ran. On Snowflake, the current
-implementation uses clone/swap semantics under the hood.
-
-This workflow is table-only right now. It is meant for Snowflake table models,
-including incrementals that materialize to tables. Views, dynamic tables, and
-other relation types raise a compiler error instead of attempting a partial
-rollback.
-
-When `backup_relation=` is omitted, the helpers create the backup in the same
-database and schema as the live relation using dbt's native backup naming
-convention. Pass `backup_suffix=` if you need a different suffix for a
-particular flow.
-
-## Snowflake Time Travel Restore
-
-For stateful table models, Snowflake can restore rows from Time Travel when a
-validation test fails:
-
-```yaml
-models:
-  - name: mart_orders
-    data_tests:
-      - assert_valid_orders:
-          config:
-            meta:
-              test_post_hook:
-                on_fail: >
-                  {{ data_test_hooks.restore_relation_from_time_travel(
-                      relation=ref('mart_orders')
-                  ) }}
-```
-
-When `timestamp=` is omitted, the helper uses dbt's `run_started_at` value and
-executes an `insert overwrite` from the table's Time Travel state before the
-current invocation started. That makes it useful for a `dbt build` flow where
-an incremental model updates an existing table and a downstream test rejects
-the new rows.
-
-This helper only works when the target table already existed before the dbt
-invocation. It restores rows into the current table shape, so use the
-clone-based rollback helpers instead when a run may create, replace, drop, or
-change columns. Missing relations raise by default; pass
-`ignore_missing_relation=true` only if a missing table is an acceptable no-op
-for that specific hook.
+For Snowflake rollback flows, see [Snowflake Rollback](snowflake-rollback.md).
 
 ## Macro Reference Files
 

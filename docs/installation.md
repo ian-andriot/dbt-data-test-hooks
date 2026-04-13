@@ -2,6 +2,10 @@
 
 ## Install the Package
 
+This package supports dbt Core `>=1.10.0, <2.0.0`. dbt Core 1.9 is not
+supported because the package uses the modern `arguments:` property for generic
+data tests.
+
 Add the package to your project:
 
 ```yaml

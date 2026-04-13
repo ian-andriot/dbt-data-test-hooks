@@ -16,6 +16,10 @@
 | dbt-duckdb | 1.10.1 |
 | dbt-snowflake | 1.11.3 |
 
+The supported dbt Core range is `>=1.10.0, <2.0.0`. dbt Core 1.9 is not
+supported because this package uses the modern `arguments:` property for generic
+data tests.
+
 ## Runtime Support Matrix
 
 | Feature | Support |

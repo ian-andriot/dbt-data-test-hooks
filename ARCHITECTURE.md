@@ -257,9 +257,10 @@ The next natural expansion areas are:
 
 - more adapter-dispatched constraint implementations
 - additional adapter coverage beyond DuckDB and Snowflake
-- broader deployment-oriented helpers beyond the current explicit Snowflake
-  backup/restore path
-- rollback or model reversion after failed validation
+- additional composite child checks where the package can keep a bounded,
+  testable contract
+- clearer production guidance around Snowflake rollback choices, especially
+  when to use clone/swap versus Time Travel restore
 
 Those ideas are out of scope for the current implementation.
 They would require stronger safety controls, clearer execution boundaries, and a

@@ -34,12 +34,12 @@ flowchart LR
 - [What This Is For](#what-this-is-for)
 - [Installation](#installation)
 - [Quick Example](#quick-example)
+- [Core Concepts](#core-concepts)
+- [Common Use Cases](#common-use-cases)
 - [Version Support](#version-support)
 - [Current Limitations](#current-limitations)
 - [Production Caveats](#production-caveats)
 - [Documentation](#documentation)
-- [Design Notes](#design-notes)
-- [Common Use Cases](#common-use-cases)
 - [Roadmap](#roadmap)
 
 ## What This Is For
@@ -87,10 +87,37 @@ from {{ ref('orders') }}
 where order_id is null
 ```
 
+## Core Concepts
+
+This package stays close to dbt's upstream `test` materialization and adds hook
+resolution on top of it. That shape matches how dbt adapters handle tests:
+
+- most adapters rely on the default `test` materialization path
+- Snowflake adds only a thin wrapper around the default flow
+- preserving the upstream materialization shape makes the package easier to diff
+  against future dbt changes
+
+The implementation is centered on a materialization override plus
+adapter-dispatched helper macros.
+
+Upstream references:
+
+- dbt's default `test` materialization in the upstream adapter/global project code
+- dbt's Snowflake adapter wrapper around the default test materialization
+- the general constraint-automation direction demonstrated by `dbt_constraints`
+
+## Common Use Cases
+
+- Add a primary key after a `not_null` or `unique` test passes.
+- Restore a Snowflake table when a guarded validation test fails.
+- Combine several generic tests into one validation gate.
+- Write audit or cleanup SQL only when a specific test fails.
+- Keep follow-up behavior on the test itself instead of in a separate job.
+
 ## Version Support
 
 - package version: `0.1.0`
-- dbt Core: `>=1.9.0, <2.0.0`
+- dbt Core: `>=1.10.0, <2.0.0`
 - Python for local development in this repository: `3.13`
 - tested in this repository:
   - `dbt-core==1.11.7`
@@ -111,6 +138,8 @@ The current tested adapter story is:
 ## Current Limitations
 
 - The recommended setup uses a small root-project materialization shim.
+- dbt Core 1.9 is not supported because this package uses the modern
+  `arguments:` property for generic data tests.
 - Relation inference is not perfect, so some singular tests still need explicit `relation=`.
 - Composite tests support dbt's standard generic tests, explicitly supported package tests, and inline `query` checks. They do not dynamically execute arbitrary generic test macros.
 - DuckDB foreign-key creation is skipped because DuckDB does not support adding FKs through `alter table`.
@@ -132,37 +161,12 @@ For deeper docs, see:
 
 - [Installation](docs/installation.md)
 - [Usage](docs/usage.md)
+- [Composite Data Tests](docs/composite.md)
+- [Snowflake Rollback](docs/snowflake-rollback.md)
 - [Adapter Support](docs/adapters.md)
 - [Testing](docs/testing.md)
 - [Architecture](ARCHITECTURE.md)
 - [Contributing](CONTRIBUTING.md)
-
-## Design Notes
-
-This package stays close to dbt's upstream `test` materialization and adds hook
-resolution on top of it. That shape matches how dbt adapters handle tests:
-
-- most adapters rely on the default `test` materialization path
-- Snowflake adds only a thin wrapper around the default flow
-- preserving the upstream materialization shape makes the package easier to diff
-  against future dbt changes
-
-The implementation is centered on a materialization override plus a few
-adapter-dispatched helper macros.
-
-Upstream references:
-
-- dbt's default `test` materialization in the upstream adapter/global project code
-- dbt's Snowflake adapter wrapper around the default test materialization
-- the general constraint-automation direction demonstrated by `dbt_constraints`
-
-## Common Use Cases
-
-- Add a primary key after a `not_null` or `unique` test passes.
-- Restore a Snowflake table when a guarded validation test fails.
-- Combine several generic tests into one validation gate.
-- Write audit or cleanup SQL only when a specific test fails.
-- Keep follow-up behavior on the test itself instead of in a separate job.
 
 ## AI Assistance
 
@@ -174,5 +178,5 @@ Likely next steps:
 
 - additional adapter support beyond DuckDB and Snowflake
 - deeper adapter-specific constraint implementations where semantics are strong enough to support
-- richer validation guidance for cost-sensitive warehouses
-- broader deployment-oriented helpers beyond the current explicit Snowflake rollback path
+- more tested package-level composite checks when there is a clear dbt-native contract
+- clearer production guidance for Snowflake rollback patterns and cost-sensitive warehouses

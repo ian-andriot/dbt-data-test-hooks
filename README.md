@@ -141,7 +141,7 @@ The current tested adapter story is:
 - dbt Core 1.9 is not supported because this package uses the modern
   `arguments:` property for generic data tests.
 - Relation inference is not perfect, so some singular tests still need explicit `relation=`.
-- Composite tests support dbt's standard generic tests, explicitly supported package tests, and inline `query` checks. They do not dynamically execute arbitrary generic test macros.
+- Composite tests support dbt's standard generic tests and inline `query` tests. They do not dynamically execute arbitrary generic test macros.
 - DuckDB foreign-key creation is skipped because DuckDB does not support adding FKs through `alter table`.
 - Snowflake support is implemented, but routine CI does not run it by default because this project has been developed against trial-credit constraints.
 - Rollback helpers are Snowflake-only today, table-only, and meant for explicit deployment rollback flows.
@@ -152,7 +152,7 @@ The current tested adapter story is:
 
 - This package overrides dbt's built-in `test` materialization, so every dbt upgrade should include a diff against the upstream materialization.
 - Generic test inference is strongest for model-attached and source-attached column tests. Singular tests and unusual custom test contexts should pass `relation=` and `columns=` explicitly.
-- If a validation depends on multiple checks, use a singular test for fully custom SQL or `data_test_hooks.composite` when the checks can be expressed as supported generic tests plus inline `query` checks.
+- If a validation depends on multiple tests, use a singular test for fully custom SQL or `data_test_hooks.composite` when the validation can be expressed as supported generic tests plus inline `query` tests.
 - Unsupported adapters should be treated as unsupported, not as "maybe works." The package only validates DuckDB and Snowflake today.
 
 ## Documentation
@@ -178,5 +178,5 @@ Likely next steps:
 
 - additional adapter support beyond DuckDB and Snowflake
 - deeper adapter-specific constraint implementations where semantics are strong enough to support
-- more tested package-level composite checks when there is a clear dbt-native contract
+- more composite child tests when there is a clear dbt-native contract
 - clearer production guidance for Snowflake rollback patterns and cost-sensitive warehouses

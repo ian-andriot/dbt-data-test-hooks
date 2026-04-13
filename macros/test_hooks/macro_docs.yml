@@ -112,22 +112,6 @@ macros:
         type: dict
         description: Generic test arguments.
 
-  - name: composite_package_test_sql
-    description: Render SQL for supported package generic tests used by `test_composite`.
-    arguments:
-      - name: model
-        type: relation
-        description: Relation under test.
-      - name: package_name
-        type: string
-        description: Package namespace.
-      - name: macro_name
-        type: string
-        description: Resolved generic test macro name.
-      - name: kwargs
-        type: dict
-        description: Generic test arguments.
-
   - name: primary_key
     description: >
       Create a primary key constraint after a test completes. When called from a

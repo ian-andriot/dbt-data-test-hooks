@@ -126,7 +126,7 @@ Hook dict with `transaction: false`:
 ) }}
 ```
 
-Relationships test that creates a foreign key after a passing check:
+Relationships test that creates a foreign key after a passing test:
 
 ```yaml
 models:
@@ -166,7 +166,7 @@ models:
                       {{ data_test_hooks.create_not_null(relation=ref('stg_orders')) }}
 ```
 
-For composite validations that combine several checks into one dbt test result,
+For composite validations that combine several tests into one dbt test result,
 see [Composite Data Tests](composite.md).
 
 ## Built-In Macros
@@ -195,9 +195,9 @@ Available helper macros:
 - `data_test_hooks.drop_backup_relation(...)`
 - `data_test_hooks.restore_relation_from_time_travel(...)`
 
-If a validation depends on multiple conditions, use a singular test for fully
-custom SQL or the composite generic test when the checks fit supported generic
-tests plus inline `query` checks.
+If a validation depends on multiple tests, use a singular test for fully custom
+SQL or the composite generic test when the validation fits supported generic
+tests plus inline `query` tests.
 
 For Snowflake rollback flows, see [Snowflake Rollback](snowflake-rollback.md).
 

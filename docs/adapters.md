@@ -31,7 +31,7 @@ data tests.
 | List hook payloads | Yes |
 | `transaction: false` hook dicts | Yes |
 | Composite standard generic tests | Yes |
-| Composite inline `query` checks | Yes |
+| Composite inline `query` tests | Yes |
 | Arbitrary nested generic test macros | No |
 | Root-project shim setup | Yes |
 | Deprecated behavior-flag setup | Yes, but not recommended |
@@ -53,7 +53,7 @@ does not cover warehouses that can add foreign keys after the fact.
 
 Composite tests run on DuckDB through the same overridden test materialization.
 The integration suite covers model-level and column-level composites, including
-inline `query` checks.
+inline `query` tests.
 
 ## Snowflake
 
@@ -93,6 +93,5 @@ Constraint helper defaults in the first release:
 - Postgres is used in CI to verify unsupported constraint helpers fail with a
   clear compiler error instead of silently doing nothing
 - composite tests are package-level SQL generation and currently support dbt's
-  standard generic tests, explicitly supported package tests, and inline
-  `query` checks; they do not discover arbitrary generic test macros from
-  project vars
+  standard generic tests and inline `query` tests; they do not discover
+  arbitrary generic test macros from project vars

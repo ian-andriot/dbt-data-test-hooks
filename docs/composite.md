@@ -1,6 +1,6 @@
 # Composite Data Tests
 
-`data_test_hooks.composite` runs multiple checks as one dbt data test. Use it
+`data_test_hooks.composite` runs multiple tests as one dbt data test. Use it
 when one validation gate should produce one dbt test result and one hook
 outcome.
 
@@ -23,8 +23,6 @@ models:
                   arguments:
                     column_name: status
                     values: ["placed", "shipped", "returned"]
-              - dbt_utils.expression_is_true:
-                  expression: "order_total >= 0"
               - query:
                   name: valid_discount
                   sql: |
@@ -40,7 +38,7 @@ models:
 The composite test returns one failure-summary row per failed child test. Put
 `config:` on the composite test itself, not on child tests.
 
-## Supported Child Checks
+## Supported Child Tests
 
 The convenience resolver supports dbt's built-in generic tests:
 
@@ -49,17 +47,12 @@ The convenience resolver supports dbt's built-in generic tests:
 - `accepted_values`
 - `relationships`
 
-Package tests can use qualified names when this package has explicit support
-for them. Current support includes:
-
-- `dbt_utils.expression_is_true`
-
-Use `query` for project-specific checks that do not need to be reusable generic
+Use `query` for project-specific tests that do not need to be reusable generic
 tests.
 
-## Inline Query Checks
+## Inline Query Tests
 
-`query` is the escape hatch for checks that are easier to write directly in
+`query` is the escape hatch for tests that are easier to write directly in
 SQL. The query must return failing rows:
 
 ```yaml

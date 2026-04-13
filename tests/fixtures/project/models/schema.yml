@@ -71,8 +71,6 @@ models:
                   arguments:
                     column_name: id
                     values: [1, 2]
-              - dbt_utils.expression_is_true:
-                  expression: "id > 0"
               - query:
                   name: no_negative_ids
                   sql: |
@@ -114,8 +112,6 @@ models:
                   arguments:
                     column_name: id
                     values: [1, 2]
-              - dbt_utils.expression_is_true:
-                  expression: "id > 0"
               - query:
                   name: id_one_is_invalid
                   sql: |

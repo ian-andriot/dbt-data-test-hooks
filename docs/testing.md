@@ -84,8 +84,7 @@ make that job required before tagging a release.
 
 - The local DuckDB suite is the required baseline, but it does not stand in for Snowflake semantics around `RELY`, clone-based rollback, or foreign keys.
 - Singular tests that rely on implicit relation or column inference need extra scrutiny. When in doubt, pass `relation=` and `columns=` explicitly.
-- Composite tests are covered for standard generic children, supported package
-  children, and inline `query` checks. Add explicit tests before widening the
-  supported child-test set.
+- Composite tests are covered for standard generic children and inline `query`
+  tests. Add explicit tests before widening the supported child-test set.
 - Fusion CI is a readiness check for package parsing, not proof that every hook
   path executes under Fusion.

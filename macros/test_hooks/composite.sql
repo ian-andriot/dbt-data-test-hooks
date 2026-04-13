@@ -126,10 +126,6 @@
         {% if builtin_sql is not none %}
             {{ return(builtin_sql) }}
         {% endif %}
-        {% set package_sql = data_test_hooks.composite_package_test_sql(model, child_test.get('package'), macro_name, kwargs) %}
-        {% if package_sql is not none %}
-            {{ return(package_sql) }}
-        {% endif %}
         {{ exceptions.raise_compiler_error("Could not find generic test macro `" ~ macro_name ~ "` for composite child test `" ~ data_test_hooks.composite_test_label(child_test, 0) ~ "`. Built-in dbt tests supported by composite are not_null, unique, accepted_values, and relationships.") }}
     {% endif %}
 
@@ -201,14 +197,6 @@
         {{ return(adapter.dispatch('test_accepted_values', 'dbt')(model, **kwargs)) }}
     {% elif macro_name == 'test_relationships' %}
         {{ return(adapter.dispatch('test_relationships', 'dbt')(model, **kwargs)) }}
-    {% endif %}
-    {{ return(none) }}
-{% endmacro %}
-
-
-{% macro composite_package_test_sql(model, package_name, macro_name, kwargs) %}
-    {% if package_name == 'dbt_utils' and macro_name == 'test_expression_is_true' %}
-        {{ return(adapter.dispatch('test_expression_is_true', 'dbt_utils')(model, **kwargs)) }}
     {% endif %}
     {{ return(none) }}
 {% endmacro %}

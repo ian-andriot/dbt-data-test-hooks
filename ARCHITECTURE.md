@@ -181,15 +181,14 @@ The current Snowflake test fixture uses:
 ## Composite Data Test
 
 The `data_test_hooks.composite` generic test lets one dbt test summarize
-multiple checks. It exists for cases where a validation gate should produce one
+multiple tests. It exists for cases where a validation gate should produce one
 test result and one hook outcome instead of several independent dbt tests.
 
 Supported child forms:
 
 - dbt standard generic tests: `not_null`, `unique`, `accepted_values`, and
   `relationships`
-- explicitly supported package tests, currently `dbt_utils.expression_is_true`
-- inline `query` checks that return failing rows
+- inline `query` tests that return failing rows
 
 The query form uses placeholders instead of arbitrary Jinja:
 
@@ -210,7 +209,7 @@ dbt generic test compilation uses a limited macro namespace based on parse-time
 dependencies. Child tests listed as YAML data are not automatically available as
 callable macros, and dynamic `adapter.dispatch(...)` macro names are not a
 stable parser path. The bounded implementation keeps composite tests predictable
-and gives project-specific checks the inline `query` escape hatch.
+and gives project-specific tests the inline `query` escape hatch.
 
 ## Test Strategy
 
@@ -245,7 +244,7 @@ Snowflake coverage is implemented as a gated pytest integration test:
 - Attached-model relation inference is context-dependent; some singular test
   hook contexts still require explicit `relation=`
 - Composite tests do not support arbitrary nested generic tests. Use supported
-  child tests or inline `query` checks.
+  child tests or inline `query` tests.
 - DuckDB cannot add foreign keys through `ALTER TABLE`, so FK creation is
   skipped there
 - Snowflake execution is implemented but not locally verifiable without
@@ -257,7 +256,7 @@ The next natural expansion areas are:
 
 - more adapter-dispatched constraint implementations
 - additional adapter coverage beyond DuckDB and Snowflake
-- additional composite child checks where the package can keep a bounded,
+- additional composite child tests where the package can keep a bounded,
   testable contract
 - clearer production guidance around Snowflake rollback choices, especially
   when to use clone/swap versus Time Travel restore

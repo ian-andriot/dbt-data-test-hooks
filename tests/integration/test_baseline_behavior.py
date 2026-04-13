@@ -61,14 +61,19 @@ def test_store_failures_and_post_hooks_can_run_together(dbt_runner, profiles_dir
 
 def test_composite_generic_test(dbt_runner):
     dbt_runner(["deps"])
-    dbt_runner(["run", "--select", "composite_target", "composite_failure_target"])
+    dbt_runner(["seed"])
+    dbt_runner(["run", "--select", "stg_customers", "composite_target", "composite_failure_target"])
 
     model_passing = dbt_runner(["test", "--select", "tag:composite_model_pass"], expect_pass=True)
     column_passing = dbt_runner(["test", "--select", "tag:composite_column_pass"], expect_pass=True)
+    column_relationship_passing = dbt_runner(["test", "--select", "tag:composite_column_relationship_pass"], expect_pass=True)
     model_failing = dbt_runner(["test", "--select", "tag:composite_model_fail"], expect_pass=False)
     column_failing = dbt_runner(["test", "--select", "tag:composite_column_fail"], expect_pass=False)
+    column_relationship_failing = dbt_runner(["test", "--select", "tag:composite_column_relationship_fail"], expect_pass=False)
 
     assert "PASS" in model_passing.stdout
     assert "PASS" in column_passing.stdout
+    assert "PASS" in column_relationship_passing.stdout
     assert "FAIL" in model_failing.stdout
     assert "FAIL" in column_failing.stdout
+    assert "FAIL" in column_relationship_failing.stdout

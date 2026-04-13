@@ -71,6 +71,11 @@ models:
                   arguments:
                     column_name: id
                     values: [1, 2]
+              - relationships:
+                  arguments:
+                    column_name: customer_id
+                    to: ref('stg_customers')
+                    field: customer_id
               - query:
                   name: no_negative_ids
                   sql: |
@@ -95,6 +100,17 @@ models:
                         select *
                         from __model__
                         where __column_name__ is null
+      - name: customer_id
+        data_tests:
+          - data_test_hooks.composite:
+              config:
+                tags: ["composite_column_relationship_pass"]
+              arguments:
+                tests:
+                  - relationships:
+                      arguments:
+                        to: ref('stg_customers')
+                        field: customer_id
   - name: composite_failure_target
     data_tests:
       - data_test_hooks.composite:
@@ -112,6 +128,11 @@ models:
                   arguments:
                     column_name: id
                     values: [1, 2]
+              - relationships:
+                  arguments:
+                    column_name: customer_id
+                    to: ref('stg_customers')
+                    field: customer_id
               - query:
                   name: id_one_is_invalid
                   sql: |
@@ -136,6 +157,17 @@ models:
                         select *
                         from __model__
                         where __column_name__ = 1
+      - name: customer_id
+        data_tests:
+          - data_test_hooks.composite:
+              config:
+                tags: ["composite_column_relationship_fail"]
+              arguments:
+                tests:
+                  - relationships:
+                      arguments:
+                        to: ref('stg_customers')
+                        field: customer_id
   - name: time_travel_target
     data_tests:
       - has_no_bad_rows:

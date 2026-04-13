@@ -7,7 +7,7 @@ dependencies = []
 
 [dependency-groups]
 dev = [
-  "dbt-duckdb>=1.10,<2.0",
+  "dbt-duckdb>=1.10.1,<2.0",
   "dbt-snowflake>=1.10,<2.0",
   "pre-commit>=4.0,<5.0",
   "python-dotenv>=1.0,<2.0",

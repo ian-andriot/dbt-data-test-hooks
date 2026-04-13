@@ -13,14 +13,14 @@ macros:
       preserves Snowflake query-tag behavior while delegating execution to the
       default test override.
 
-  - name: data_test_hooks__test_meta
+  - name: test_meta
     description: Read test-level `config.meta` for the current node.
     arguments:
       - name: model
         type: dict
         description: Current dbt node dictionary for the test being materialized.
 
-  - name: data_test_hooks__resolve_test_hook
+  - name: resolve_test_hook
     description: Resolve a `config.meta.test_*` hook entry, including hyphenated key aliases.
     arguments:
       - name: meta
@@ -30,21 +30,21 @@ macros:
         type: string
         description: Canonical `test_*` hook key to resolve.
 
-  - name: data_test_hooks__resolve_test_post_hook
+  - name: resolve_test_post_hook
     description: Resolve `config.meta.test_post_hook`, including the structured `always`, `on_pass`, and `on_fail` form.
     arguments:
       - name: meta
         type: dict
         description: Test-level `config.meta` mapping for the current node.
 
-  - name: data_test_hooks__normalize_test_hooks
+  - name: normalize_test_hooks
     description: Normalize string, dict, or list hook payloads into the shape expected by `run_hooks(...)`.
     arguments:
       - name: raw_hooks
         type: string | dict | list[string | dict] | null
         description: Raw hook value read from `config.meta.test_*`.
 
-  - name: data_test_hooks__resolved_test_post_hooks
+  - name: resolved_test_post_hooks
     description: Combine always hooks with pass-only or fail-only hooks based on the current test result.
     arguments:
       - name: always_hooks

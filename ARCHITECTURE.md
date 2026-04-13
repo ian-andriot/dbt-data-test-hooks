@@ -37,6 +37,9 @@ The implementation was also informed by:
 - Constraint creation stays adapter-dispatched and separate from the
   materialization itself. The materialization decides when hooks run; adapter
   macros decide what SQL is issued.
+- Composite data tests are handled as SQL generation inside a generic test
+  macro. They support a bounded set of child test forms instead of trying to
+  become a general-purpose dbt test runner.
 
 ## Materialization Flow
 
@@ -58,7 +61,7 @@ flowchart LR
 
   subgraph Outcome["Follow-up"]
     I["Adapter-dispatched macros"]
-    J["Constraints / audit / orchestration"]
+    J["Constraints / audit / rollback"]
   end
 
   A --> B
@@ -175,24 +178,39 @@ The current Snowflake test fixture uses:
 - a fail-path unique constraint with no `rely` so metadata can distinguish the
   two cases
 
-## Wait Hook
+## Composite Data Test
 
-The wait helper lives in [helpers.sql](macros/test_hooks/helpers.sql).
+The `data_test_hooks.composite` generic test lets one dbt test summarize
+multiple checks. It exists for cases where a validation gate should produce one
+test result and one hook outcome instead of several independent dbt tests.
 
-`wait_for_tests(...)` does a small amount of coordination work:
+Supported child forms:
 
-- it accepts one or more test relation names
-- it polls for stored-failure relations to exist
-- it raises on timeout
-- it does not build a scheduler or infer test dependencies
+- dbt standard generic tests: `not_null`, `unique`, `accepted_values`, and
+  `relationships`
+- explicitly supported package tests, currently `dbt_utils.expression_is_true`
+- inline `query` checks that return failing rows
 
-This is a coordination primitive. It does not try to model full test
-dependencies.
+The query form uses placeholders instead of arbitrary Jinja:
 
-It also runs synchronously inside the current test execution. Large numbers of
-wait hooks, long polling windows, or circular waits can tie up dbt threads and
-make a run look stuck. If you need more than a small amount of sequencing,
-prefer a singular test or a higher-level orchestration step instead.
+```yaml
+- query:
+    name: positive_amount
+    sql: |
+      select *
+      from __model__
+      where amount < 0
+```
+
+`__model__` is replaced with the relation under test. `__column_name__` is also
+available for column-level composites.
+
+The package does not dynamically execute arbitrary child generic test macros.
+dbt generic test compilation uses a limited macro namespace based on parse-time
+dependencies. Child tests listed as YAML data are not automatically available as
+callable macros, and dynamic `adapter.dispatch(...)` macro names are not a
+stable parser path. The bounded implementation keeps composite tests predictable
+and gives project-specific checks the inline `query` escape hatch.
 
 ## Test Strategy
 
@@ -226,6 +244,8 @@ Snowflake coverage is implemented as a gated pytest integration test:
   delegates to this package
 - Attached-model relation inference is context-dependent; some singular test
   hook contexts still require explicit `relation=`
+- Composite tests do not support arbitrary nested generic tests. Use supported
+  child tests or inline `query` checks.
 - DuckDB cannot add foreign keys through `ALTER TABLE`, so FK creation is
   skipped there
 - Snowflake execution is implemented but not locally verifiable without
@@ -237,7 +257,6 @@ The next natural expansion areas are:
 
 - more adapter-dispatched constraint implementations
 - additional adapter coverage beyond DuckDB and Snowflake
-- more expressive test-orchestration helpers
 - broader deployment-oriented helpers beyond the current explicit Snowflake
   backup/restore path
 - rollback or model reversion after failed validation

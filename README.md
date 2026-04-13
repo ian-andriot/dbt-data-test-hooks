@@ -7,6 +7,10 @@
 materialization to add dbt-style pre-hooks plus conditional post-hooks for data
 tests.
 
+dbt model hooks can run before or after a model, but they cannot react to
+whether a specific data test passed or failed. This package moves that follow-up
+behavior onto the test itself.
+
 ```mermaid
 flowchart LR
   A["dbt data test"] --> B["overridden test materialization"]
@@ -32,6 +36,7 @@ flowchart LR
 - [Quick Example](#quick-example)
 - [Version Support](#version-support)
 - [Current Limitations](#current-limitations)
+- [Production Caveats](#production-caveats)
 - [Documentation](#documentation)
 - [Design Notes](#design-notes)
 - [Common Use Cases](#common-use-cases)
@@ -42,9 +47,10 @@ flowchart LR
 This package extends dbt data tests with hooks that run before the test, after
 the test, or only on pass or fail.
 
-- wait for prerequisite validation to complete before running a dependent test
 - create constraints only after a test proves the data is safe
-- run cleanup, audit, or orchestration SQL after a passing or failing test
+- combine multiple generic validations into one test outcome
+- restore a Snowflake table when a validation test fails
+- run cleanup or audit SQL after a passing or failing test
 
 dbt already has rich hook behavior for models. This package brings comparable
 hook behavior to data tests by extending the built-in test materialization and
@@ -96,26 +102,28 @@ The current tested adapter story is:
 - DuckDB: primary tested path
 - Snowflake: implemented with gated validation
 
-| Adapter | Conditional Hooks | Constraint Helpers | Wait Hook | Backup/Restore | Validation |
-|---|---|---|---|---|
-| DuckDB | Yes | PK, UNIQUE, NOT NULL | Yes | No | Local CI |
-| Snowflake | Yes | PK, UNIQUE, NOT NULL, FK, `RELY` | No | Yes | Manual/scheduled |
-| Other adapters | No | No | No | No | None |
+| Adapter | Conditional Hooks | Constraint Helpers | Restore Helpers | Validation |
+|---|---|---|---|
+| DuckDB | Yes | PK, UNIQUE, NOT NULL | No | Local CI |
+| Snowflake | Yes | PK, UNIQUE, NOT NULL, FK, `RELY` | Backup/restore and Time Travel | Manual/scheduled |
+| Other adapters | No | No | No | Runtime fail-fast CI with Postgres |
 
 ## Current Limitations
 
 - The recommended setup uses a small root-project materialization shim.
 - Relation inference is not perfect, so some singular tests still need explicit `relation=`.
-- DuckDB foreign-key creation is skipped because DuckDB does not support adding FKs through `ALTER TABLE`.
+- Composite tests support dbt's standard generic tests, explicitly supported package tests, and inline `query` checks. They do not dynamically execute arbitrary generic test macros.
+- DuckDB foreign-key creation is skipped because DuckDB does not support adding FKs through `alter table`.
 - Snowflake support is implemented, but routine CI does not run it by default because this project has been developed against trial-credit constraints.
-- `wait_for_tests(...)` is DuckDB-only right now.
-- Backup/restore helpers are Snowflake-only today, table-only, and meant for explicit deployment rollback flows.
+- Rollback helpers are Snowflake-only today, table-only, and meant for explicit deployment rollback flows.
+- Time Travel restore is Snowflake-only and only works for existing tables whose schemas still match the historical rows being restored.
+- Fusion readiness currently means parse compatibility, not runtime validation.
 
 ## Production Caveats
 
 - This package overrides dbt's built-in `test` materialization, so every dbt upgrade should include a diff against the upstream materialization.
 - Generic test inference is strongest for model-attached and source-attached column tests. Singular tests and unusual custom test contexts should pass `relation=` and `columns=` explicitly.
-- `wait_for_tests(...)` blocks the current dbt worker while it polls. Do not treat it as a general scheduler.
+- If a validation depends on multiple checks, use a singular test for fully custom SQL or `data_test_hooks.composite` when the checks can be expressed as supported generic tests plus inline `query` checks.
 - Unsupported adapters should be treated as unsupported, not as "maybe works." The package only validates DuckDB and Snowflake today.
 
 ## Documentation
@@ -151,9 +159,14 @@ Upstream references:
 ## Common Use Cases
 
 - Add a primary key after a `not_null` or `unique` test passes.
-- Wait for an upstream validation relation before running a dependent test.
+- Restore a Snowflake table when a guarded validation test fails.
+- Combine several generic tests into one validation gate.
 - Write audit or cleanup SQL only when a specific test fails.
 - Keep follow-up behavior on the test itself instead of in a separate job.
+
+## AI Assistance
+
+AI tools assisted with parts of this project, including implementation and documentation. The maintainer directed the design, reviewed the code, and is responsible for the released package.
 
 ## Roadmap
 
@@ -161,6 +174,5 @@ Likely next steps:
 
 - additional adapter support beyond DuckDB and Snowflake
 - deeper adapter-specific constraint implementations where semantics are strong enough to support
-- broader orchestration primitives beyond the current wait hook
 - richer validation guidance for cost-sensitive warehouses
-- broader deployment-oriented helpers beyond the current explicit Snowflake backup/restore path
+- broader deployment-oriented helpers beyond the current explicit Snowflake rollback path

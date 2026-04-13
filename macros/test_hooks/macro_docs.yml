@@ -1,6 +1,133 @@
 version: 2
 
 macros:
+  - name: test_composite
+    description: >
+      Generic data test that runs multiple generic test macros against the same
+      relation and returns one summary row for each failed test. Child tests
+      use the same mapping shape as normal `data_tests` entries, such as
+      `not_null: {arguments: {column_name: id}}`. Child configs are not
+      supported; put config on the composite test itself. Built-in dbt tests
+      supported by the convenience resolver are `not_null`, `unique`,
+      `accepted_values`, and `relationships`. Child tests can also use `query`
+      with inline SQL that returns failing rows.
+    arguments:
+      - name: model
+        type: relation
+        description: Relation under test.
+      - name: tests
+        type: list[dict]
+        description: >
+          Composite child tests to run. Entries can be supported generic tests
+          or `query` entries with `name` and `sql`.
+
+  - name: normalize_composite_test
+    description: Normalize a composite child test from generic-test-shaped YAML.
+    arguments:
+      - name: child_test
+        type: dict
+        description: Raw composite child test.
+
+  - name: composite_test_label
+    description: Resolve the display name for a composite child test.
+    arguments:
+      - name: child_test
+        type: dict
+        description: Composite test configuration.
+      - name: index
+        type: integer
+        description: One-based fallback index for unnamed tests.
+
+  - name: composite_test_name
+    description: Resolve the unqualified generic test name from a child test key.
+    arguments:
+      - name: test_name
+        type: string
+        description: Raw child test key.
+
+  - name: composite_test_package
+    description: Resolve the optional package namespace from a child test key.
+    arguments:
+      - name: test_name
+        type: string
+        description: Raw child test key.
+
+  - name: composite_test_sql
+    description: Resolve and render a child generic test SQL query for `test_composite`.
+    arguments:
+      - name: model
+        type: relation
+        description: Relation under test.
+      - name: child_test
+        type: dict
+        description: Composite test configuration.
+      - name: outer_column_name
+        type: string
+        description: Column name from a column-level composite test.
+
+  - name: composite_query_test_sql
+    description: >
+      Render inline SQL for a composite `query` child test. Supports literal
+      `__model__` and `__column_name__` placeholders.
+    arguments:
+      - name: model
+        type: relation
+        description: Relation under test.
+      - name: child_test
+        type: dict
+        description: Composite query test configuration.
+      - name: outer_column_name
+        type: string
+        description: Column name from a column-level composite test.
+
+  - name: resolve_composite_test_macro_name
+    description: >
+      Resolve a composite child test's macro name. Names without `test_` are treated
+      as generic test names and prefixed automatically.
+    arguments:
+      - name: child_test
+        type: dict
+        description: Composite test configuration.
+
+  - name: resolve_composite_test_macro
+    description: Resolve a composite child test macro from the dbt Jinja context.
+    arguments:
+      - name: child_test
+        type: dict
+        description: Composite test configuration.
+      - name: macro_name
+        type: string
+        description: Resolved generic test macro name.
+
+  - name: composite_builtin_test_sql
+    description: Render SQL for built-in dbt generic tests used by `test_composite`.
+    arguments:
+      - name: model
+        type: relation
+        description: Relation under test.
+      - name: macro_name
+        type: string
+        description: Resolved generic test macro name.
+      - name: kwargs
+        type: dict
+        description: Generic test arguments.
+
+  - name: composite_package_test_sql
+    description: Render SQL for supported package generic tests used by `test_composite`.
+    arguments:
+      - name: model
+        type: relation
+        description: Relation under test.
+      - name: package_name
+        type: string
+        description: Package namespace.
+      - name: macro_name
+        type: string
+        description: Resolved generic test macro name.
+      - name: kwargs
+        type: dict
+        description: Generic test arguments.
+
   - name: primary_key
     description: >
       Create a primary key constraint after a test completes. When called from a
@@ -96,37 +223,6 @@ macros:
         description: >
           Snowflake-only option to append `RELY` to the created constraint.
 
-  - name: wait_for_tests
-    description: >
-      Poll for one or more test audit relations to exist before the current test
-      continues. Heavy use can tie up dbt threads because the polling happens
-      inside the current test execution. If you need more than a small amount
-      of sequencing, prefer a singular test or a higher-level orchestration
-      step. This helper currently supports DuckDB only.
-    arguments:
-      - name: test_names
-        type: string | list[string]
-        description: >
-          Test audit relation identifier or list of identifiers to wait for.
-      - name: max_attempts
-        type: integer
-        description: Maximum number of polling iterations before timing out.
-      - name: poll_interval
-        type: integer
-        description: >
-          Number of seconds to wait between polling attempts on supported
-          adapters.
-      - name: audit_schema
-        type: string
-        description: >
-          Optional schema to search for test audit relations. Defaults to the
-          current target schema.
-      - name: database_name
-        type: string
-        description: >
-          Optional database to search for test audit relations. Defaults to the
-          current target database.
-
   - name: backup_relation
     description: >
       Create a restorable backup of a relation before a risky change. On
@@ -195,43 +291,26 @@ macros:
           Optional explicit suffix used when `backup_relation` is omitted. When
           omitted entirely, dbt's native backup naming convention is used.
 
-  - name: create_primary_key
-    description: Backward-compatible alias for `primary_key`.
+  - name: restore_relation_from_time_travel
+    description: >
+      Snowflake-only helper that restores an existing table's rows from Time
+      Travel using `insert overwrite`. When `timestamp` is omitted, the helper
+      restores the table to dbt's `run_started_at` timestamp for the current
+      invocation. This is intended for failing post-hook validation after an
+      incremental or otherwise stateful model run.
     arguments:
-      - name: columns
-        type: string | list[string]
-        description: Column name or column list to include in the primary key.
       - name: relation
         type: relation
-        description: Optional target relation to alter.
-      - name: constraint_name
-        type: string
-        description: Optional explicit constraint name.
-      - name: rely
+        description: Existing Snowflake table to restore.
+      - name: timestamp
+        type: string | datetime
+        description: >
+          Optional Time Travel timestamp. Defaults to dbt's `run_started_at`.
+      - name: ignore_missing_relation
         type: boolean
-        description: Snowflake-only option to append `RELY`.
-
-  - name: create_foreign_key
-    description: Backward-compatible alias for `foreign_key`.
-    arguments:
-      - name: columns
-        type: string | list[string]
-        description: Child-side foreign key column name or column list.
-      - name: pk_relation
-        type: relation
-        description: Referenced parent relation.
-      - name: pk_columns
-        type: string | list[string]
-        description: Referenced parent column name or column list.
-      - name: fk_relation
-        type: relation
-        description: Optional explicit child relation.
-      - name: constraint_name
-        type: string
-        description: Optional explicit constraint name.
-      - name: rely
-        type: boolean
-        description: Snowflake-only option to append `RELY`.
+        description: >
+          Return without error when the relation does not exist. Defaults to
+          false so failed restores remain visible.
 
   - name: default__backup_relation
     description: >
@@ -251,27 +330,6 @@ macros:
         type: boolean
         description: Optional explicit transient flag.
 
-  - name: default__wait_for_tests
-    description: >
-      Internal default dispatched implementation for `wait_for_tests`. Raises a
-      compiler error for unsupported adapters.
-    arguments:
-      - name: test_names
-        type: string | list[string]
-        description: Test audit relation identifier or list of identifiers to wait for.
-      - name: max_attempts
-        type: integer
-        description: Maximum number of polling iterations before timing out.
-      - name: poll_interval
-        type: integer
-        description: Number of seconds to wait between polling attempts.
-      - name: audit_schema
-        type: string
-        description: Optional schema to search for test audit relations.
-      - name: database_name
-        type: string
-        description: Optional database to search for test audit relations.
-
   - name: default__restore_relation
     description: >
       Internal default dispatched implementation for `restore_relation`.
@@ -289,6 +347,22 @@ macros:
       - name: transient
         type: boolean
         description: Optional explicit transient flag.
+
+  - name: default__restore_relation_from_time_travel
+    description: >
+      Internal default dispatched implementation for
+      `restore_relation_from_time_travel`. Raises a compiler error for
+      unsupported adapters.
+    arguments:
+      - name: relation
+        type: relation
+        description: Existing relation to restore.
+      - name: timestamp
+        type: string | datetime
+        description: Optional Time Travel timestamp.
+      - name: ignore_missing_relation
+        type: boolean
+        description: Whether missing relations should be ignored.
 
   - name: default__drop_backup_relation
     description: >

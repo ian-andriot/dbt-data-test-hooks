@@ -2,11 +2,11 @@
 
 ## Support Matrix
 
-| Adapter | Test Override | Conditional Hooks | Wait Hook | PK | UNIQUE | NOT NULL | FK | Backup/Restore | `RELY` | Validation |
+| Adapter | Test Override | Conditional Hooks | PK | UNIQUE | NOT NULL | FK | Clone Rollback | Time Travel Restore | `RELY` | Validation |
 |---|---|---|---|---|---|---|---|---|---|
-| DuckDB | Yes | Yes | Yes | Yes | Yes | Yes | No | No | No | Local CI |
-| Snowflake | Yes | Yes | No | Yes | Yes | Yes | Yes | Yes | Yes | Manual/scheduled |
-| Other adapters | No | No | No | No | No | No | No | No | No | None |
+| DuckDB | Yes | Yes | Yes | Yes | Yes | No | No | No | No | Local CI |
+| Snowflake | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Manual/scheduled |
+| Other adapters | No | No | No | No | No | No | No | No | No | Runtime fail-fast CI with Postgres |
 
 ## Tested Versions
 
@@ -26,23 +26,30 @@
 | Hook dict payloads | Yes |
 | List hook payloads | Yes |
 | `transaction: false` hook dicts | Yes |
+| Composite standard generic tests | Yes |
+| Composite inline `query` checks | Yes |
+| Arbitrary nested generic test macros | No |
 | Root-project shim setup | Yes |
 | Deprecated behavior-flag setup | Yes, but not recommended |
+| Fusion parse readiness | CI signal only |
 
 ## DuckDB
 
 DuckDB is the local development path and is fully exercised in the integration
 suite.
 
-- primary keys via `ALTER TABLE ... ADD PRIMARY KEY`
-- unique constraints via `CREATE UNIQUE INDEX`
-- not null via `ALTER TABLE ... ALTER COLUMN ... SET NOT NULL`
-- `wait_for_tests(...)` via `select pg_sleep(...)` polling between attempts
+- primary keys via `alter table ... add primary key`
+- unique constraints via `create unique index`
+- not null via `alter table ... alter column ... set not null`
 - foreign keys skipped because DuckDB does not support adding them through
-  `ALTER TABLE`
+  `alter table`
 
 DuckDB covers hook behavior, PK/UK/not-null checks, and local development. It
 does not cover warehouses that can add foreign keys after the fact.
+
+Composite tests run on DuckDB through the same overridden test materialization.
+The integration suite covers model-level and column-level composites, including
+inline `query` checks.
 
 ## Snowflake
 
@@ -50,14 +57,24 @@ Snowflake support is implemented and covered by a gated integration test.
 
 - primary key, unique, and foreign key helpers support `rely=`
 - not null uses Snowflake column modification syntax
-- `wait_for_tests(...)` is not supported
-- backup and restore helpers use clone/swap semantics for explicit rollback flows
-- backup and restore are table-only today; views and dynamic tables fail fast
+- clone rollback helpers use clone/swap semantics
+- rollback helpers are table-only today; views and dynamic tables fail fast
+- Time Travel restore uses `insert overwrite` against the table state before
+  `run_started_at` by default
 - validation is manual or scheduled instead of routine PR CI to avoid burning
   trial-account credits
 
 Snowflake is the warehouse where this package's pass/fail routing matters most
 for constraints because `RELY` and non-`RELY` are both valid outcomes.
+
+## Fusion
+
+Fusion readiness is tracked as parse compatibility in CI. That job installs the
+public Fusion CLI, points it at a minimal Snowflake-style profile, and runs
+`dbt parse`.
+
+That check is useful because this package overrides dbt's built-in test
+materialization. It is not a runtime support claim for Fusion execution.
 
 ## Constraint Helper Defaults
 
@@ -69,3 +86,9 @@ Constraint helper defaults in the first release:
   primarily useful for generic column tests
 - unsupported adapters should be treated as unsupported; the package does not
   try to provide best-effort fallback behavior outside DuckDB and Snowflake
+- Postgres is used in CI to verify unsupported constraint helpers fail with a
+  clear compiler error instead of silently doing nothing
+- composite tests are package-level SQL generation and currently support dbt's
+  standard generic tests, explicitly supported package tests, and inline
+  `query` checks; they do not discover arbitrary generic test macros from
+  project vars

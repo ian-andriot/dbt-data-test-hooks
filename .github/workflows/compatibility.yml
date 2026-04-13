@@ -25,7 +25,7 @@ jobs:
           - dbt-version: "1.11"
             python-version: "3.13"
             dbt-core: "dbt-core>=1.11,<1.12"
-            dbt-duckdb: "dbt-duckdb>=1.10,<1.11"
+            dbt-duckdb: "dbt-duckdb>=1.10,<2.0"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -44,7 +44,7 @@ jobs:
         run: dbt --version
 
       - name: Run DuckDB integration suite
-        run: python -m pytest tests/integration/test_baseline_behavior.py tests/integration/test_hooks.py tests/integration/test_constraints.py -q
+        run: python -m pytest tests/integration/test_baseline_behavior.py tests/integration/test_composite_edge_cases.py tests/integration/test_hooks.py tests/integration/test_constraints.py -q
 
   fusion-readiness:
     name: Fusion parse readiness

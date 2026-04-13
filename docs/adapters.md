@@ -20,6 +20,9 @@ The supported dbt Core range is `>=1.10.0, <2.0.0`. dbt Core 1.9 is not
 supported because this package uses the modern `arguments:` property for generic
 data tests.
 
+Compatibility CI runs the DuckDB integration suite against dbt Core `1.10` and
+`1.11`.
+
 ## Runtime Support Matrix
 
 | Feature | Support |

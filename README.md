@@ -123,6 +123,7 @@ Upstream references:
   - `dbt-core==1.11.7`
   - `dbt-duckdb==1.10.1`
   - `dbt-snowflake==1.11.3`
+- compatibility CI: dbt Core `1.10` and `1.11`
 
 The current tested adapter story is:
 

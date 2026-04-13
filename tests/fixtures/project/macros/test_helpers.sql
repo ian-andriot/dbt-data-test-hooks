@@ -18,6 +18,13 @@
 {% endtest %}
 
 
+{% test has_no_bad_rows(model) %}
+    select *
+    from {{ model }}
+    where status = 'bad'
+{% endtest %}
+
+
 {% macro backup_relation_for_test(identifier, backup_identifier=none) %}
     {% set relation = adapter.get_relation(database=target.database, schema=target.schema, identifier=identifier) %}
     {% set backup_relation = none %}
@@ -56,6 +63,12 @@
 
 {% macro create_view_for_backup_test() %}
     {% do run_query("create or replace view backup_test_view as select 1 as id") %}
+{% endmacro %}
+
+
+{% macro restore_missing_time_travel_relation_for_test(identifier, ignore_missing_relation=false) %}
+    {% set relation = api.Relation.create(database=target.database, schema=target.schema, identifier=identifier, type='table') %}
+    {{ return(data_test_hooks.restore_relation_from_time_travel(relation=relation, ignore_missing_relation=ignore_missing_relation)) }}
 {% endmacro %}
 
 

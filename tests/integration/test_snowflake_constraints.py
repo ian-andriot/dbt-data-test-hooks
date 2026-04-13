@@ -221,3 +221,49 @@ def test_snowflake_backup_helpers_reject_non_table_relations(snowflake_dbt_runne
     )
 
     assert "support Snowflake tables only" in result.stdout
+
+
+def test_snowflake_time_travel_restore_hook_reverts_incremental_table(snowflake_dbt_runner):
+    snowflake_dbt_runner(["deps"])
+    snowflake_dbt_runner(["run", "--select", "time_travel_target"])
+
+    connection = _snowflake_connection()
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("select count(*), count_if(status = 'bad') from time_travel_target")
+            initial_count, initial_bad_count = cursor.fetchone()
+
+        assert initial_count == 1
+        assert initial_bad_count == 0
+    finally:
+        connection.close()
+
+
+def test_snowflake_time_travel_restore_can_ignore_missing_relation(snowflake_dbt_runner):
+    snowflake_dbt_runner(["deps"])
+    snowflake_dbt_runner(
+        [
+            "run-operation",
+            "restore_missing_time_travel_relation_for_test",
+            "--args",
+            '{"identifier": "missing_time_travel_target", "ignore_missing_relation": true}',
+        ]
+    )
+
+    result = snowflake_dbt_runner(
+        ["build", "--select", "time_travel_target", "--vars", '{"time_travel_bad_data": true}'],
+        expect_pass=False,
+    )
+
+    assert "FAIL" in result.stdout
+
+    connection = _snowflake_connection()
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("select count(*), count_if(status = 'bad') from time_travel_target")
+            restored_count, restored_bad_count = cursor.fetchone()
+
+        assert restored_count == 1
+        assert restored_bad_count == 0
+    finally:
+        connection.close()

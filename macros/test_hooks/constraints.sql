@@ -33,17 +33,12 @@
 {% endmacro %}
 
 
-{% macro create_primary_key(columns=none, relation=none, constraint_name=none, rely=none) %}
-    {{ return(primary_key(columns, relation, constraint_name, rely)) }}
+{% macro restore_relation_from_time_travel(relation=none, timestamp=none, ignore_missing_relation=false) %}
+    {{ return(adapter.dispatch('restore_relation_from_time_travel', 'data_test_hooks')(relation, timestamp, ignore_missing_relation)) }}
 {% endmacro %}
 
 
-{% macro create_foreign_key(columns=none, pk_relation=none, pk_columns=none, fk_relation=none, constraint_name=none, rely=none) %}
-    {{ return(foreign_key(columns, pk_relation, pk_columns, fk_relation, constraint_name, rely)) }}
-{% endmacro %}
-
-
-{% macro data_test_hooks__resolve_backup_target_relation(relation) %}
+{% macro resolve_backup_target_relation(relation) %}
     {% if relation is not none %}
         {{ return(relation) }}
     {% endif %}
@@ -56,7 +51,7 @@
 {% endmacro %}
 
 
-{% macro data_test_hooks__resolve_graph_target_relation(relation=none, target_name='target relation') %}
+{% macro resolve_graph_target_relation(relation=none, target_name='target relation') %}
     {% if relation is not none %}
         {{ return(relation) }}
     {% endif %}
@@ -102,7 +97,7 @@
 {% endmacro %}
 
 
-{% macro data_test_hooks__resolve_constraint_columns(columns=none, macro_name='constraint helper') %}
+{% macro resolve_constraint_columns(columns=none, macro_name='constraint helper') %}
     {% if columns is string %}
         {{ return([columns]) }}
     {% endif %}
@@ -127,7 +122,7 @@
 {% endmacro %}
 
 
-{% macro data_test_hooks__resolve_backup_relation(target_relation, backup_relation=none, backup_suffix=none) %}
+{% macro resolve_backup_relation(target_relation, backup_relation=none, backup_suffix=none) %}
     {% if backup_relation is not none %}
         {{ return(backup_relation) }}
     {% endif %}
@@ -175,9 +170,14 @@
 {% endmacro %}
 
 
+{% macro default__restore_relation_from_time_travel(relation=none, timestamp=none, ignore_missing_relation=false) %}
+    {{ exceptions.raise_compiler_error("restore_relation_from_time_travel is not implemented for adapter " ~ target.type) }}
+{% endmacro %}
+
+
 {% macro duckdb__create_primary_key(columns, relation=none, constraint_name=none, rely=none) %}
-    {% set target_relation = data_test_hooks.data_test_hooks__resolve_graph_target_relation(relation, 'target relation for create_primary_key') %}
-    {% set resolved_columns = data_test_hooks.data_test_hooks__resolve_constraint_columns(columns, 'create_primary_key') %}
+    {% set target_relation = data_test_hooks.resolve_graph_target_relation(relation, 'target relation for create_primary_key') %}
+    {% set resolved_columns = data_test_hooks.resolve_constraint_columns(columns, 'create_primary_key') %}
     {% set column_csv = resolved_columns | join(', ') %}
     {% do run_query("alter table " ~ target_relation ~ " add primary key (" ~ column_csv ~ ")") %}
     {{ return('') }}
@@ -185,8 +185,8 @@
 
 
 {% macro duckdb__create_unique(columns, relation=none, constraint_name=none, rely=none) %}
-    {% set target_relation = data_test_hooks.data_test_hooks__resolve_graph_target_relation(relation, 'target relation for create_unique') %}
-    {% set resolved_columns = data_test_hooks.data_test_hooks__resolve_constraint_columns(columns, 'create_unique') %}
+    {% set target_relation = data_test_hooks.resolve_graph_target_relation(relation, 'target relation for create_unique') %}
+    {% set resolved_columns = data_test_hooks.resolve_constraint_columns(columns, 'create_unique') %}
     {% set index_name = constraint_name or (target_relation.identifier ~ "_" ~ (resolved_columns | join('_')) ~ "_uk") %}
     {% set column_csv = resolved_columns | join(', ') %}
     {% do run_query("create unique index if not exists " ~ index_name ~ " on " ~ target_relation ~ " (" ~ column_csv ~ ")") %}
@@ -195,8 +195,8 @@
 
 
 {% macro duckdb__create_not_null(columns, relation=none) %}
-    {% set target_relation = data_test_hooks.data_test_hooks__resolve_graph_target_relation(relation, 'target relation for create_not_null') %}
-    {% set resolved_columns = data_test_hooks.data_test_hooks__resolve_constraint_columns(columns, 'create_not_null') %}
+    {% set target_relation = data_test_hooks.resolve_graph_target_relation(relation, 'target relation for create_not_null') %}
+    {% set resolved_columns = data_test_hooks.resolve_constraint_columns(columns, 'create_not_null') %}
     {% for column in resolved_columns %}
         {% do run_query("alter table " ~ target_relation ~ " alter column " ~ column ~ " set not null") %}
     {% endfor %}
@@ -205,22 +205,22 @@
 
 
 {% macro duckdb__create_foreign_key(columns, pk_relation, pk_columns, fk_relation=none, constraint_name=none, rely=none) %}
-    {% set _child_relation = data_test_hooks.data_test_hooks__resolve_graph_target_relation(fk_relation, 'target relation for create_foreign_key') %}
-    {% set _child_columns = data_test_hooks.data_test_hooks__resolve_constraint_columns(columns, 'create_foreign_key') %}
+    {% do data_test_hooks.resolve_graph_target_relation(fk_relation, 'target relation for create_foreign_key') %}
+    {% do data_test_hooks.resolve_constraint_columns(columns, 'create_foreign_key') %}
     {% if pk_relation is none %}
         {{ exceptions.raise_compiler_error("create_foreign_key requires `pk_relation=`.") }}
     {% endif %}
     {% if pk_columns is none %}
         {{ exceptions.raise_compiler_error("create_foreign_key requires `pk_columns=`.") }}
     {% endif %}
-    {% do log("DuckDB does not support adding foreign keys via ALTER TABLE; skipping create_foreign_key", info=true) %}
+    {% do log("DuckDB does not support adding foreign keys via alter table; skipping create_foreign_key", info=true) %}
     {{ return('') }}
 {% endmacro %}
 
 
 {% macro snowflake__create_primary_key(columns, relation=none, constraint_name=none, rely=none) %}
-    {% set target_relation = data_test_hooks.data_test_hooks__resolve_graph_target_relation(relation, 'target relation for create_primary_key') %}
-    {% set resolved_columns = data_test_hooks.data_test_hooks__resolve_constraint_columns(columns, 'create_primary_key') %}
+    {% set target_relation = data_test_hooks.resolve_graph_target_relation(relation, 'target relation for create_primary_key') %}
+    {% set resolved_columns = data_test_hooks.resolve_constraint_columns(columns, 'create_primary_key') %}
     {% set resolved_name = constraint_name or (target_relation.identifier ~ "_" ~ (resolved_columns | join('_')) ~ "_PK") | upper %}
     {% set column_csv = resolved_columns | join(', ') %}
     {% set rely_sql = " rely" if rely else "" %}
@@ -230,8 +230,8 @@
 
 
 {% macro snowflake__create_unique(columns, relation=none, constraint_name=none, rely=none) %}
-    {% set target_relation = data_test_hooks.data_test_hooks__resolve_graph_target_relation(relation, 'target relation for create_unique') %}
-    {% set resolved_columns = data_test_hooks.data_test_hooks__resolve_constraint_columns(columns, 'create_unique') %}
+    {% set target_relation = data_test_hooks.resolve_graph_target_relation(relation, 'target relation for create_unique') %}
+    {% set resolved_columns = data_test_hooks.resolve_constraint_columns(columns, 'create_unique') %}
     {% set resolved_name = constraint_name or (target_relation.identifier ~ "_" ~ (resolved_columns | join('_')) ~ "_UK") | upper %}
     {% set column_csv = resolved_columns | join(', ') %}
     {% set rely_sql = " rely" if rely else "" %}
@@ -241,8 +241,8 @@
 
 
 {% macro snowflake__create_not_null(columns, relation=none) %}
-    {% set target_relation = data_test_hooks.data_test_hooks__resolve_graph_target_relation(relation, 'target relation for create_not_null') %}
-    {% set resolved_columns = data_test_hooks.data_test_hooks__resolve_constraint_columns(columns, 'create_not_null') %}
+    {% set target_relation = data_test_hooks.resolve_graph_target_relation(relation, 'target relation for create_not_null') %}
+    {% set resolved_columns = data_test_hooks.resolve_constraint_columns(columns, 'create_not_null') %}
     {% for column in resolved_columns %}
         {% do run_query("alter table " ~ target_relation ~ " modify column " ~ column ~ " set not null") %}
     {% endfor %}
@@ -251,8 +251,8 @@
 
 
 {% macro snowflake__create_foreign_key(columns, pk_relation, pk_columns, fk_relation=none, constraint_name=none, rely=none) %}
-    {% set child_relation = data_test_hooks.data_test_hooks__resolve_graph_target_relation(fk_relation, 'target relation for create_foreign_key') %}
-    {% set child_columns = data_test_hooks.data_test_hooks__resolve_constraint_columns(columns, 'create_foreign_key') %}
+    {% set child_relation = data_test_hooks.resolve_graph_target_relation(fk_relation, 'target relation for create_foreign_key') %}
+    {% set child_columns = data_test_hooks.resolve_constraint_columns(columns, 'create_foreign_key') %}
     {% if pk_relation is none %}
         {{ exceptions.raise_compiler_error("create_foreign_key requires `pk_relation=`.") }}
     {% endif %}
@@ -273,35 +273,44 @@
 
 
 {% macro snowflake__backup_relation(relation=none, backup_relation=none, backup_suffix=none, transient=none) %}
-    {% set target_relation = data_test_hooks.data_test_hooks__resolve_backup_target_relation(relation) %}
-    {% set backup_target_relation = data_test_hooks.data_test_hooks__resolve_backup_relation(target_relation, backup_relation, backup_suffix) %}
-    {% do data_test_hooks.data_test_hooks__snowflake_validate_backup_relation_type(target_relation) %}
-    {% set relation_kind = data_test_hooks.data_test_hooks__snowflake_table_kind_sql(target_relation, transient) %}
-    {% do data_test_hooks.data_test_hooks__snowflake_clone_backup_relation(target_relation, backup_target_relation, relation_kind) %}
+    {% set target_relation = data_test_hooks.resolve_backup_target_relation(relation) %}
+    {% set backup_target_relation = data_test_hooks.resolve_backup_relation(target_relation, backup_relation, backup_suffix) %}
+    {% do data_test_hooks.snowflake_validate_backup_relation_type(target_relation) %}
+    {% set relation_kind = data_test_hooks.snowflake_table_kind_sql(target_relation, transient) %}
+    {% do data_test_hooks.snowflake_clone_backup_relation(target_relation, backup_target_relation, relation_kind) %}
     {{ return('') }}
 {% endmacro %}
 
 
 {% macro snowflake__restore_relation(relation=none, backup_relation=none, backup_suffix=none, transient=none) %}
-    {% set target_relation = data_test_hooks.data_test_hooks__resolve_backup_target_relation(relation) %}
-    {% set backup_target_relation = data_test_hooks.data_test_hooks__resolve_backup_relation(target_relation, backup_relation, backup_suffix) %}
-    {% do data_test_hooks.data_test_hooks__snowflake_validate_backup_relation_type(target_relation) %}
-    {% set relation_kind = data_test_hooks.data_test_hooks__snowflake_table_kind_sql(target_relation, transient) %}
-    {% do data_test_hooks.data_test_hooks__snowflake_restore_from_backup_relation(target_relation, backup_target_relation, relation_kind) %}
+    {% set target_relation = data_test_hooks.resolve_backup_target_relation(relation) %}
+    {% set backup_target_relation = data_test_hooks.resolve_backup_relation(target_relation, backup_relation, backup_suffix) %}
+    {% do data_test_hooks.snowflake_validate_backup_relation_type(target_relation) %}
+    {% set relation_kind = data_test_hooks.snowflake_table_kind_sql(target_relation, transient) %}
+    {% do data_test_hooks.snowflake_restore_from_backup_relation(target_relation, backup_target_relation, relation_kind) %}
     {{ return('') }}
 {% endmacro %}
 
 
 {% macro snowflake__drop_backup_relation(relation=none, backup_relation=none, backup_suffix=none) %}
-    {% set target_relation = data_test_hooks.data_test_hooks__resolve_backup_target_relation(relation) %}
-    {% set backup_target_relation = data_test_hooks.data_test_hooks__resolve_backup_relation(target_relation, backup_relation, backup_suffix) %}
-    {% do data_test_hooks.data_test_hooks__snowflake_drop_backup_table(backup_target_relation) %}
+    {% set target_relation = data_test_hooks.resolve_backup_target_relation(relation) %}
+    {% set backup_target_relation = data_test_hooks.resolve_backup_relation(target_relation, backup_relation, backup_suffix) %}
+    {% do data_test_hooks.snowflake_drop_backup_table(backup_target_relation) %}
     {{ return('') }}
 {% endmacro %}
 
 
-{% macro data_test_hooks__snowflake_validate_backup_relation_type(relation) %}
-    {% set relation_type = data_test_hooks.data_test_hooks__snowflake_backup_relation_type(relation) %}
+{% macro snowflake__restore_relation_from_time_travel(relation=none, timestamp=none, ignore_missing_relation=false) %}
+    {% set target_relation = data_test_hooks.resolve_backup_target_relation(relation) %}
+    {% do data_test_hooks.snowflake_validate_time_travel_relation_type(target_relation) %}
+    {% set timestamp_sql = data_test_hooks.snowflake_time_travel_timestamp_sql(timestamp) %}
+    {% do run_query(data_test_hooks.snowflake_time_travel_restore_sql(target_relation, timestamp_sql, ignore_missing_relation)) %}
+    {{ return('') }}
+{% endmacro %}
+
+
+{% macro snowflake_validate_backup_relation_type(relation) %}
+    {% set relation_type = data_test_hooks.snowflake_backup_relation_type(relation) %}
     {% if relation_type != 'table' %}
         {{ exceptions.raise_compiler_error("backup_relation and restore_relation currently support Snowflake tables only. Got relation type `" ~ relation_type ~ "` for " ~ relation ~ ".") }}
     {% endif %}
@@ -309,13 +318,53 @@
 {% endmacro %}
 
 
-{% macro data_test_hooks__snowflake_clone_backup_relation(target_relation, backup_relation, relation_kind) %}
+{% macro snowflake_validate_time_travel_relation_type(relation) %}
+    {% set relation_type = data_test_hooks.snowflake_backup_relation_type(relation) %}
+    {% if relation_type not in ['table', 'unknown'] %}
+        {{ exceptions.raise_compiler_error("restore_relation_from_time_travel currently supports Snowflake tables only. Got relation type `" ~ relation_type ~ "` for " ~ relation ~ ".") }}
+    {% endif %}
+    {{ return('') }}
+{% endmacro %}
+
+
+{% macro snowflake_time_travel_timestamp_sql(timestamp=none) %}
+    {% set resolved_timestamp = timestamp or run_started_at %}
+    {% set timestamp_string = resolved_timestamp if resolved_timestamp is string else resolved_timestamp.isoformat() %}
+    {% set escaped_timestamp = timestamp_string | replace("'", "''") %}
+    {{ return("to_timestamp_tz('" ~ escaped_timestamp ~ "')") }}
+{% endmacro %}
+
+
+{% macro snowflake_time_travel_restore_sql(relation, timestamp_sql, ignore_missing_relation=false) %}
+    {% set restore_sql %}
+execute immediate $$
+begin
+    insert overwrite into {{ relation }}
+    select *
+    from {{ relation }} before (timestamp => {{ timestamp_sql }});
+exception
+    when statement_error then
+        {% if ignore_missing_relation %}
+        let sqlcode_text varchar := sqlcode::varchar;
+        if (sqlcode_text = '2003' or sqlerrm ilike '%does not exist%' or sqlerrm ilike '%does not exist or not authorized%') then
+            return 'restore_relation_from_time_travel skipped missing relation';
+        end if;
+        {% endif %}
+        raise;
+end;
+$$
+    {% endset %}
+    {{ return(restore_sql) }}
+{% endmacro %}
+
+
+{% macro snowflake_clone_backup_relation(target_relation, backup_relation, relation_kind) %}
     {% do run_query("create or replace " ~ relation_kind ~ " " ~ backup_relation ~ " clone " ~ target_relation) %}
     {{ return('') }}
 {% endmacro %}
 
 
-{% macro data_test_hooks__snowflake_restore_from_backup_relation(target_relation, backup_relation, relation_kind) %}
+{% macro snowflake_restore_from_backup_relation(target_relation, backup_relation, relation_kind) %}
     {% if adapter.get_relation(database=target_relation.database, schema=target_relation.schema, identifier=target_relation.identifier) is not none %}
         {% do run_query("alter table " ~ target_relation ~ " swap with " ~ backup_relation) %}
     {% else %}
@@ -325,16 +374,16 @@
 {% endmacro %}
 
 
-{% macro data_test_hooks__snowflake_drop_backup_table(backup_relation) %}
+{% macro snowflake_drop_backup_table(backup_relation) %}
     {% do run_query("drop table if exists " ~ backup_relation) %}
     {{ return('') }}
 {% endmacro %}
 
 
-{% macro data_test_hooks__snowflake_table_kind_sql(relation, transient=none) %}
+{% macro snowflake_table_kind_sql(relation, transient=none) %}
     {% set relation_config = transient %}
     {% if relation_config is none %}
-        {% set relation_config = data_test_hooks.data_test_hooks__snowflake_relation_transient_config(relation) %}
+        {% set relation_config = data_test_hooks.snowflake_relation_transient_config(relation) %}
     {% endif %}
     {% if relation_config is not none %}
         {% if relation_config %}
@@ -346,8 +395,8 @@
 {% endmacro %}
 
 
-{% macro data_test_hooks__snowflake_relation_transient_config(relation) %}
-    {% if data_test_hooks.data_test_hooks__relation_matches_current_this(relation) %}
+{% macro snowflake_relation_transient_config(relation) %}
+    {% if data_test_hooks.relation_matches_current_this(relation) %}
         {{ return(config.get('transient')) }}
     {% endif %}
 
@@ -355,12 +404,12 @@
 {% endmacro %}
 
 
-{% macro data_test_hooks__snowflake_backup_relation_type(relation) %}
+{% macro snowflake_backup_relation_type(relation) %}
     {% if relation.type %}
         {{ return(relation.type) }}
     {% endif %}
 
-    {% if data_test_hooks.data_test_hooks__relation_matches_current_this(relation) %}
+    {% if data_test_hooks.relation_matches_current_this(relation) %}
         {% set materialized = config.get('materialized') %}
         {% if materialized == 'incremental' %}
             {{ return('table') }}
@@ -372,7 +421,7 @@
 {% endmacro %}
 
 
-{% macro data_test_hooks__relation_matches_current_this(relation) %}
+{% macro relation_matches_current_this(relation) %}
     {% if this is not defined or not this %}
         {{ return(false) }}
     {% endif %}

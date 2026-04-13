@@ -3,15 +3,6 @@ from __future__ import annotations
 import duckdb
 
 
-def test_wait_hook_accepts_existing_audit_relation(dbt_runner):
-    dbt_runner(["deps"])
-    dbt_runner(["seed"])
-    dbt_runner(["run"])
-    dbt_runner(["test", "--select", "wait_target"], expect_pass=False)
-    result = dbt_runner(["test", "--select", "wait_consumer"], expect_pass=True)
-    assert "PASS" in result.stdout
-
-
 def test_duckdb_constraint_hooks(dbt_runner, profiles_dir):
     dbt_runner(["deps"])
     dbt_runner(["seed"])

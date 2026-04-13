@@ -38,7 +38,7 @@ cp .env.example .env
 Run the DuckDB-backed integration suite before opening a PR:
 
 ```bash
-uv run pytest tests/integration/test_baseline_behavior.py tests/integration/test_hooks.py tests/integration/test_constraints_and_wait.py -q
+uv run pytest tests/integration/test_baseline_behavior.py tests/integration/test_hooks.py tests/integration/test_constraints.py -q
 ```
 
 If you touch Snowflake-specific constraint behavior, also run:

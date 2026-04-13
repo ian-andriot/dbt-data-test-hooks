@@ -4,7 +4,7 @@
 
 ## Validation
 
-- [ ] Ran `uv run pytest tests/integration/test_baseline_behavior.py tests/integration/test_hooks.py tests/integration/test_constraints_and_wait.py -q`
+- [ ] Ran `uv run pytest tests/integration/test_baseline_behavior.py tests/integration/test_hooks.py tests/integration/test_constraints.py -q`
 - [ ] Ran `uv run pytest tests/integration/test_snowflake_constraints.py -q` if Snowflake behavior changed
 - [ ] Ran `uv run pre-commit run --all-files`
 

@@ -30,7 +30,7 @@ jobs:
         run: uv sync --frozen
 
       - name: Run DuckDB integration suite
-        run: uv run pytest tests/integration/test_baseline_behavior.py tests/integration/test_hooks.py tests/integration/test_constraints_and_wait.py -q
+        run: uv run pytest tests/integration/test_baseline_behavior.py tests/integration/test_hooks.py tests/integration/test_constraints.py -q
 
       - name: Upload fixture logs and targets
         if: always()

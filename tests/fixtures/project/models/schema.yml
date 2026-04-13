@@ -54,3 +54,96 @@ models:
                 meta:
                   test_post_hook:
                     on_fail: "insert into audit_log(event, node_name) values ('generic_fail', 'stg_customers_email')"
+  - name: composite_target
+    data_tests:
+      - data_test_hooks.composite:
+          config:
+            tags: ["composite_model_pass"]
+          arguments:
+            tests:
+              - not_null:
+                  arguments:
+                    column_name: id
+              - unique:
+                  arguments:
+                    column_name: id
+              - accepted_values:
+                  arguments:
+                    column_name: id
+                    values: [1, 2]
+              - dbt_utils.expression_is_true:
+                  expression: "id > 0"
+              - query:
+                  name: no_negative_ids
+                  sql: |
+                    select *
+                    from __model__
+                    where id < 0
+    columns:
+      - name: id
+        data_tests:
+          - data_test_hooks.composite:
+              config:
+                tags: ["composite_column_pass"]
+              arguments:
+                tests:
+                  - not_null
+                  - unique
+                  - accepted_values:
+                      values: [1, 2]
+                  - query:
+                      name: no_null_column_values
+                      sql: |
+                        select *
+                        from __model__
+                        where __column_name__ is null
+  - name: composite_failure_target
+    data_tests:
+      - data_test_hooks.composite:
+          config:
+            tags: ["composite_model_fail"]
+          arguments:
+            tests:
+              - not_null:
+                  arguments:
+                    column_name: id
+              - unique:
+                  arguments:
+                    column_name: id
+              - accepted_values:
+                  arguments:
+                    column_name: id
+                    values: [1, 2]
+              - dbt_utils.expression_is_true:
+                  expression: "id > 0"
+              - query:
+                  name: id_one_is_invalid
+                  sql: |
+                    select *
+                    from __model__
+                    where id = 1
+    columns:
+      - name: id
+        data_tests:
+          - data_test_hooks.composite:
+              config:
+                tags: ["composite_column_fail"]
+              arguments:
+                tests:
+                  - not_null
+                  - unique
+                  - accepted_values:
+                      values: [1, 2]
+                  - query:
+                      name: id_one_is_invalid
+                      sql: |
+                        select *
+                        from __model__
+                        where __column_name__ = 1
+  - name: time_travel_target
+    data_tests:
+      - has_no_bad_rows:
+          config:
+            meta:
+              test_post_hook:
+                on_fail: "{{ data_test_hooks.restore_relation_from_time_travel(relation=ref('time_travel_target')) }}"

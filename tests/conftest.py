@@ -32,7 +32,7 @@ def project_dir(tmp_path: Path) -> Path:
         ignore=shutil.ignore_patterns("dbt_packages", "target", "logs", ".venv"),
     )
     (destination / "packages.yml").write_text(
-        f"packages:\n  - local: {ROOT}\n",
+        f"packages:\n  - local: {ROOT}\n  - package: dbt-labs/dbt_utils\n    version: 1.3.3\n",
         encoding="utf-8",
     )
     return destination

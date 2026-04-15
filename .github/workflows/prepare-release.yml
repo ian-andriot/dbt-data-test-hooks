@@ -31,13 +31,13 @@ jobs:
           fi
 
       - name: Batch changie release
-        uses: miniscruff/changie-action@v2
+        uses: miniscruff/changie-action@v3
         with:
           version: latest
           args: batch ${{ inputs.version }}
 
       - name: Merge changie fragments
-        uses: miniscruff/changie-action@v2
+        uses: miniscruff/changie-action@v3
         with:
           version: latest
           args: merge
@@ -57,7 +57,7 @@ jobs:
           echo "version=${release_version}" >> "$GITHUB_OUTPUT"
 
       - name: Create release pull request
-        uses: peter-evans/create-pull-request@v7
+        uses: peter-evans/create-pull-request@v8
         with:
           branch: release/v${{ steps.release-version.outputs.version }}
           commit-message: "release: v${{ steps.release-version.outputs.version }}"

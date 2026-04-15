@@ -44,6 +44,16 @@ macros:
         type: string | dict | list[string | dict] | null
         description: Raw hook value read from `config.meta.test_*`.
 
+  - name: normalize_test_hook_mapping
+    description: Validate and normalize a single hook dict with `sql` and optional `transaction`.
+    arguments:
+      - name: raw_hook
+        type: dict
+        description: Hook dictionary supplied in test metadata.
+      - name: context_name
+        type: string
+        description: Human-readable hook context used in compiler errors.
+
   - name: resolved_test_post_hooks
     description: Combine always hooks with pass-only or fail-only hooks based on the current test result.
     arguments:

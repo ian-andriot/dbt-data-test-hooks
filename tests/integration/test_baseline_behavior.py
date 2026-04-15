@@ -1,6 +1,18 @@
 from __future__ import annotations
 
+import json
+
 import duckdb
+
+
+def _single_run_result(project_dir):
+    results_path = project_dir / "target" / "run_results.json"
+    payload = json.loads(results_path.read_text(encoding="utf-8"))
+    assert len(payload["results"]) == 1
+    result = payload["results"][0]
+    assert {"status", "failures", "adapter_response", "unique_id"}.issubset(result)
+    assert result["unique_id"].startswith("test.")
+    return result
 
 
 def test_default_singular_and_generic_tests_run(dbt_runner):
@@ -17,6 +29,29 @@ def test_default_singular_and_generic_tests_run(dbt_runner):
     assert "PASS" in passing.stdout
     assert "FAIL" in failing.stdout
     assert "FAIL" in generic.stdout
+
+
+def test_passing_test_result_shape_matches_dbt_contract(dbt_runner, project_dir):
+    dbt_runner(["deps"])
+    dbt_runner(["seed"])
+    dbt_runner(["run"])
+    dbt_runner(["run-operation", "create_audit_log"])
+    dbt_runner(["test", "--select", "hook_pass"], expect_pass=True)
+
+    result = _single_run_result(project_dir)
+    assert result["status"] == "pass"
+    assert result["failures"] == 0
+
+
+def test_failing_test_result_shape_matches_dbt_contract(dbt_runner, project_dir):
+    dbt_runner(["deps"])
+    dbt_runner(["seed"])
+    dbt_runner(["run"])
+    dbt_runner(["test", "--select", "failing_orders"], expect_pass=False)
+
+    result = _single_run_result(project_dir)
+    assert result["status"] == "fail"
+    assert result["failures"] > 0
 
 
 def test_store_failures_still_works(dbt_runner, profiles_dir):

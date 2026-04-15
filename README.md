@@ -131,9 +131,9 @@ The current tested adapter story is:
 - Snowflake: implemented with gated validation
 
 | Adapter | Conditional Hooks | Constraint Helpers | Restore Helpers | Validation |
-|---|---|---|---|
-| DuckDB | Yes | PK, UNIQUE, NOT NULL | No | Local CI |
-| Snowflake | Yes | PK, UNIQUE, NOT NULL, FK, `RELY` | Backup/restore and Time Travel | Manual/scheduled |
+|---|---|---|---|---|
+| DuckDB | Yes | PK, UNIQUE, NOT NULL, CHECK validation | No | Local CI |
+| Snowflake | Yes | PK, UNIQUE, NOT NULL, CHECK, FK, `RELY` | Backup/restore and Time Travel | Manual/scheduled |
 | Other adapters | No | No | No | Runtime fail-fast CI with Postgres |
 
 ## Current Limitations
@@ -158,16 +158,16 @@ The current tested adapter story is:
 
 ## Documentation
 
-For deeper docs, see:
+Start here based on what you are trying to do:
 
 - [Installation](docs/installation.md)
-- [Usage](docs/usage.md)
-- [Composite Data Tests](docs/composite.md)
-- [Snowflake Rollback](docs/snowflake-rollback.md)
-- [Adapter Support](docs/adapters.md)
-- [Testing](docs/testing.md)
-- [Architecture](ARCHITECTURE.md)
-- [Contributing](CONTRIBUTING.md)
+- [Usage](docs/usage.md) for hook config shapes, constraint helpers, and model-hook examples
+- [Composite Data Tests](docs/composite.md) for combining several validations into one dbt test result
+- [Adapter Support](docs/adapters.md) for the tested feature matrix and warehouse-specific caveats
+- [Snowflake Rollback](docs/snowflake-rollback.md) for clone/swap and Time Travel restore patterns
+- [Testing](docs/testing.md) for local, compatibility, and optional Snowflake validation
+- [Architecture](ARCHITECTURE.md) for the materialization override and macro layout
+- [Contributing](CONTRIBUTING.md) for contribution workflow
 
 ## AI Assistance
 

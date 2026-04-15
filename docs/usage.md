@@ -1,5 +1,9 @@
 # Usage
 
+This page covers hook syntax and common helper macro patterns. For setup, see
+[Installation](installation.md). For adapter-specific behavior, check
+[Adapter Support](adapters.md) before relying on a helper in production.
+
 ## Hook Config Shape
 
 All package-managed hook configs live under:
@@ -64,6 +68,29 @@ models:
     }
 ) }}
 ```
+
+Singular tests do not have a single attached model in the same way generic
+model and column tests do. If a singular test references more than one relation,
+pass the target relation to helper macros explicitly:
+
+```sql
+{{ config(
+    meta={
+      "test_post_hook": {
+        "on_pass": "{{ data_test_hooks.create_not_null(['order_id'], relation=ref('stg_orders')) }}"
+      }
+    }
+) }}
+
+select *
+from {{ ref('stg_orders') }} orders
+left join {{ ref('stg_customers') }} customers
+  on orders.customer_id = customers.customer_id
+where customers.customer_id is null
+```
+
+Without `relation=ref('stg_orders')`, the package refuses to guess which
+relation should receive the hook side effect.
 
 ## More Examples
 
@@ -166,6 +193,31 @@ models:
                       {{ data_test_hooks.create_not_null(relation=ref('stg_orders')) }}
 ```
 
+Accepted-values test that creates a Snowflake `CHECK` constraint after passing:
+
+```yaml
+models:
+  - name: stg_orders
+    columns:
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["placed", "returned"]
+              config:
+                meta:
+                  test_post_hook:
+                    on_pass: >
+                      {{ data_test_hooks.create_check() }}
+```
+
+`create_check()` can infer the current test column and accepted values from an
+attached model or column `accepted_values` test. Singular tests and model hooks
+do not always expose that context, so pass `relation=`, `columns=`, `values=`,
+or `expression=` explicitly there. The helper uses Snowflake
+`enable novalidate` by default for existing tables. The accepted-values test
+already checked current rows, and the constraint enforces future DML.
+
 For composite validations that combine several tests into one dbt test result,
 see [Composite Data Tests](composite.md).
 
@@ -189,24 +241,50 @@ Available helper macros:
 - `data_test_hooks.primary_key(...)`
 - `data_test_hooks.create_unique(...)`
 - `data_test_hooks.create_not_null(...)`
+- `data_test_hooks.create_check(...)`
 - `data_test_hooks.foreign_key(...)`
 - `data_test_hooks.backup_relation(...)`
 - `data_test_hooks.restore_relation(...)`
 - `data_test_hooks.drop_backup_relation(...)`
 - `data_test_hooks.restore_relation_from_time_travel(...)`
 
+Constraint helper behavior varies by adapter. DuckDB is the local validation
+path, while Snowflake has the broader constraint and rollback implementation;
+see [Adapter Support](adapters.md) for the feature matrix.
+
 If a validation depends on multiple tests, use a singular test for fully custom
 SQL or the composite generic test when the validation fits supported generic
 tests plus inline `query` tests.
 
-For Snowflake rollback flows, see [Snowflake Rollback](snowflake-rollback.md).
+For composite syntax and supported child tests, see
+[Composite Data Tests](composite.md). For Snowflake rollback flows, see
+[Snowflake Rollback](snowflake-rollback.md).
+
+## Model Hooks
+
+The constraint and rollback macros return or execute SQL and can be used from
+dbt model hooks when the arguments are explicit. In that context there is no
+test result, so `on_pass` and `on_fail` do not apply, and helpers cannot infer
+`values=` from an `accepted_values` test.
+
+Example model post-hook:
+
+```yaml
+models:
+  - name: stg_orders
+    config:
+      post-hook:
+        - "{{ data_test_hooks.create_check(expression=\"status in ('placed', 'returned')\", relation=this) }}"
+```
 
 ## Macro Reference Files
 
 The package ships dbt-docs metadata next to the implementation SQL:
 
-- [`macros/test_hooks/macro_docs.yml`](../macros/test_hooks/macro_docs.yml)
 - [`macros/materializations/tests/materialization_docs.yml`](../macros/materializations/tests/materialization_docs.yml)
+- [`macros/test_hooks/composite_docs.yml`](../macros/test_hooks/composite_docs.yml)
+- [`macros/test_hooks/constraints/public_docs.yml`](../macros/test_hooks/constraints/public_docs.yml)
+- [`macros/test_hooks/rollback/rollback_docs.yml`](../macros/test_hooks/rollback/rollback_docs.yml)
 
 For day-to-day use, start with the public helper macros listed above. The YAML
 files also include lower-level implementation helpers because dbt docs reads

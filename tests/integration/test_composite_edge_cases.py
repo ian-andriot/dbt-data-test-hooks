@@ -49,15 +49,14 @@ models:
             tags: ["composite_missing_query_sql"]
           arguments:
             tests:
-              - query:
-                  name: missing_sql
+              - query: ""
 """,
     )
 
     dbt_runner(["deps"])
     result = dbt_runner(["test", "--select", "tag:composite_missing_query_sql"], expect_pass=False)
 
-    assert "Composite `query` child tests require a non-empty `sql` value." in result.stdout
+    assert "Composite `query` child tests require a non-empty SQL string." in result.stdout
 
 
 def test_composite_query_string_shorthand_compiles(dbt_runner, project_dir):
@@ -76,7 +75,7 @@ models:
             tests:
               - query: |
                   select *
-                  from __model__
+                  from {{ ref('composite_edge_case').render() }}
                   where id < 0
 """,
     )
@@ -88,7 +87,7 @@ models:
     assert "PASS" in result.stdout
 
 
-def test_composite_query_name_controls_emitted_test_name(dbt_runner, project_dir):
+def test_composite_query_can_use_dbt_ref(dbt_runner, project_dir):
     write_composite_edge_case(
         project_dir,
         """
@@ -99,56 +98,19 @@ models:
     data_tests:
       - data_test_hooks.composite:
           config:
-            tags: ["composite_query_name"]
+            tags: ["composite_query_ref"]
           arguments:
             tests:
-              - query:
-                  name: custom_query_name
-                  sql: |
-                    select *
-                    from __model__
-                    where id < 0
+              - query: |
+                  select *
+                  from {{ ref('composite_edge_case').render() }}
+                  where id < 0
 """,
     )
 
     dbt_runner(["deps"])
     dbt_runner(["run", "--select", "composite_edge_case"])
-    dbt_runner(["test", "--select", "tag:composite_query_name"])
-
-    compiled_files = list((project_dir / "target" / "compiled").rglob("*.sql"))
-    compiled_sql = "\n".join(path.read_text(encoding="utf-8") for path in compiled_files)
-
-    assert "'custom_query_name' as test_name" in compiled_sql
-
-
-def test_composite_column_query_uses_outer_column_name(dbt_runner, project_dir):
-    write_composite_edge_case(
-        project_dir,
-        """
-version: 2
-
-models:
-  - name: composite_edge_case
-    columns:
-      - name: id
-        data_tests:
-          - data_test_hooks.composite:
-              config:
-                tags: ["composite_column_query_outer_column"]
-              arguments:
-                tests:
-                  - query:
-                      name: positive_id
-                      sql: |
-                        select *
-                        from __model__
-                        where __column_name__ < 0
-""",
-    )
-
-    dbt_runner(["deps"])
-    dbt_runner(["run", "--select", "composite_edge_case"])
-    result = dbt_runner(["test", "--select", "tag:composite_column_query_outer_column"])
+    result = dbt_runner(["test", "--select", "tag:composite_query_ref"])
 
     assert "PASS" in result.stdout
 
@@ -167,12 +129,10 @@ models:
             tags: ["composite_query_invalid_jinja"]
           arguments:
             tests:
-              - query:
-                  name: invalid_jinja
-                  sql: |
-                    select *
-                    from __model__
-                    where id = {{ missing_macro_that_should_not_render() }}
+              - query: |
+                  select *
+                  from {{ ref('composite_edge_case').render() }}
+                  where id = {{ missing_macro_that_should_not_render() }}
 """,
     )
 
@@ -207,3 +167,30 @@ models:
 
     assert "Could not find generic test macro `test_unsupported_generic_test`" in result.stdout
     assert "Built-in dbt tests supported by composite are not_null, unique, accepted_values, and relationships" in result.stdout
+
+
+def test_composite_package_qualified_child_test_raises_clear_error(dbt_runner, project_dir):
+    write_composite_edge_case(
+        project_dir,
+        """
+version: 2
+
+models:
+  - name: composite_edge_case
+    data_tests:
+      - data_test_hooks.composite:
+          config:
+            tags: ["composite_package_qualified_child"]
+          arguments:
+            tests:
+              - dbt_utils.expression_is_true:
+                  arguments:
+                    expression: "id > 0"
+""",
+    )
+
+    dbt_runner(["deps"])
+    result = dbt_runner(["test", "--select", "tag:composite_package_qualified_child"], expect_pass=False)
+
+    assert "package-qualified generic test macros are not supported" in result.stdout
+    assert "Use an inline `query` child or a singular test instead" in result.stdout

@@ -10,6 +10,7 @@ def test_duckdb_constraint_hooks(dbt_runner, profiles_dir):
     dbt_runner(["test", "--select", "constraint_primary_key"], expect_pass=True)
     dbt_runner(["test", "--select", "constraint_unique_not_null"], expect_pass=True)
     dbt_runner(["test", "--select", "constraint_not_null"], expect_pass=True)
+    dbt_runner(["test", "--select", "tag:constraint_check"], expect_pass=True)
     dbt_runner(["test", "--select", "tag:inference_model_level"], expect_pass=True)
     dbt_runner(["test", "--select", "tag:inference_source"], expect_pass=True)
 
@@ -57,3 +58,8 @@ def test_duckdb_constraint_hooks(dbt_runner, profiles_dir):
     assert any(name.endswith("_email_uk") and is_unique for name, is_unique in indexes)
     assert ("status", "NO") in columns
     assert ("status", "NO") in source_columns
+
+
+def test_duckdb_model_post_hook_check_helper(dbt_runner):
+    dbt_runner(["deps"])
+    dbt_runner(["run", "--select", "check_post_hook_target"])

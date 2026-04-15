@@ -23,12 +23,10 @@ models:
                   arguments:
                     column_name: status
                     values: ["placed", "shipped", "returned"]
-              - query:
-                  name: valid_discount
-                  sql: |
-                    select *
-                    from __model__
-                    where discount_amount < 0
+              - query: |
+                  select *
+                  from {{ ref('mart_orders').render() }}
+                  where discount_amount < 0
           config:
             meta:
               test_post_hook:
@@ -40,14 +38,29 @@ The composite test returns one failure-summary row per failed child test. Put
 
 ## Supported Child Tests
 
-The convenience resolver supports dbt's built-in generic tests:
+Child tests use normal dbt generic test names without the `test_` macro prefix.
+The stable resolver supports dbt's built-in generic tests:
 
 - `not_null`
 - `unique`
 - `accepted_values`
 - `relationships`
 
-Use `query` for project-specific tests that do not need to be reusable generic
+Resolution order is:
+
+- a directly exposed `test_<name>` macro in the composite test context
+- dbt's built-in dispatched implementations for `not_null`, `unique`, `accepted_values`, and `relationships`
+
+Package-qualified child tests such as `dbt_utils.expression_is_true` are not a
+supported contract today. The issue is dbt dependency registration, not the YAML
+shape. In a normal generic test, dbt sees `dbt_utils.expression_is_true` as the
+test being compiled and registers `test_expression_is_true` as a macro
+dependency. Inside `data_test_hooks.composite`, that same entry is just data
+inside the `tests:` argument, so dbt does not guarantee the third-party test
+macro is available when the composite test renders. Use a `query` child or a
+singular test for third-party generic test logic.
+
+Use `query` for one-off SQL checks that do not need to be reusable generic
 tests.
 
 ## Inline Query Tests
@@ -56,47 +69,24 @@ tests.
 SQL. The query must return failing rows:
 
 ```yaml
-- query:
-    name: positive_amount
-    sql: |
-      select *
-      from __model__
-      where amount < 0
+- query: |
+    select *
+    from {{ ref('mart_orders').render() }}
+    where amount < 0
 ```
 
-Composite replaces `__model__` with the relation under test.
+Prefer normal dbt relation references such as `ref(...).render()` when the
+query targets a known model. That keeps the query as ordinary dbt SQL instead
+of relying on package-specific templating.
 
-For column-level composites, `__column_name__` is also available:
-
-```yaml
-models:
-  - name: mart_orders
-    columns:
-      - name: order_id
-        data_tests:
-          - data_test_hooks.composite:
-              arguments:
-                tests:
-                  - not_null
-                  - unique
-                  - query:
-                      name: positive_order_id
-                      sql: |
-                        select *
-                        from __model__
-                        where __column_name__ <= 0
-```
-
-The `query` string is not an arbitrary Jinja rendering surface. Use the
-placeholders above instead of `{{ model }}` or `{{ column_name }}`. dbt may
-render generic test arguments before this package sees them, so the stable
-package contract is the placeholder syntax.
+The `query` string should be treated as SQL that dbt renders before this
+package wraps it. Avoid calling third-party generic test macros from `query`;
+dbt may not register those macros as dependencies for the composite test node.
 
 ## When Not To Use Composite
 
 Use a singular test instead when the validation is naturally one SQL statement
 or needs full Jinja/dbt context.
 
-Do not use composite to dynamically run arbitrary generic test macros. dbt
-generic test compilation uses parse-time macro dependency tracking, and child
-tests listed as YAML data are not automatically exposed as callable macros.
+Use a singular test instead when you need a third-party generic test macro, a
+custom package resolver, or full Jinja/dbt context.

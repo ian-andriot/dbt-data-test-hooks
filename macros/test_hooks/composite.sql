@@ -33,21 +33,16 @@
 
     {% if child_test.get('query') is not none %}
         {% set query_config = child_test.get('query') %}
-        {% if query_config is string %}
-            {% if query_config | trim == '' %}
-                {{ exceptions.raise_compiler_error("Composite `query` child tests require a non-empty SQL string.") }}
-            {% endif %}
-            {{ return({
-                'type': 'query',
-                'name': 'query',
-                'query': query_config
-            }) }}
+        {% if query_config is not string %}
+            {{ exceptions.raise_compiler_error("Composite `query` child tests must provide the SQL statement directly, for example `query: |`.") }}
+        {% endif %}
+        {% if query_config | trim == '' %}
+            {{ exceptions.raise_compiler_error("Composite `query` child tests require a non-empty SQL string.") }}
         {% endif %}
         {{ return({
             'type': 'query',
-            'name': query_config.get('name') or 'query',
-            'query': query_config.get('sql') or query_config.get('query'),
-            'column_name': query_config.get('column_name')
+            'name': 'query',
+            'query': query_config
         }) }}
     {% endif %}
 
@@ -109,7 +104,7 @@
 
 {% macro composite_test_sql(model, child_test, outer_column_name=none) %}
     {% if child_test.get('type') == 'query' %}
-        {{ return(data_test_hooks.composite_query_test_sql(model, child_test, outer_column_name)) }}
+        {{ return(data_test_hooks.composite_query_test_sql(child_test)) }}
     {% endif %}
 
     {% set macro_name = data_test_hooks.resolve_composite_test_macro_name(child_test) %}
@@ -133,19 +128,13 @@
 {% endmacro %}
 
 
-{% macro composite_query_test_sql(model, child_test, outer_column_name=none) %}
+{% macro composite_query_test_sql(child_test) %}
     {% set query_sql = child_test.get('query') %}
     {% if query_sql is none or query_sql | trim == '' %}
         {{ exceptions.raise_compiler_error("Composite `query` child tests require a non-empty `sql` value.") }}
     {% endif %}
 
-    {% set column_name = child_test.get('column_name') or outer_column_name %}
-    {% set rendered_sql = query_sql | replace('__model__', model | string) | replace('{{ model }}', model | string) | replace('{{model}}', model | string) %}
-    {% if column_name is not none %}
-        {% set rendered_sql = rendered_sql | replace('__column_name__', column_name | string) | replace('{{ column_name }}', column_name | string) | replace('{{column_name}}', column_name | string) %}
-    {% endif %}
-
-    {{ return(rendered_sql) }}
+    {{ return(query_sql) }}
 {% endmacro %}
 
 
@@ -163,32 +152,21 @@
 
 
 {% macro resolve_composite_test_macro(child_test, macro_name) %}
-    {% set resolved = namespace(macro=context.get(macro_name)) %}
-    {% set namespaces = [] %}
-    {% if child_test.get('package') is not none %}
-        {% do namespaces.append(child_test.get('package')) %}
+    {% set test_macro = context.get(macro_name) %}
+    {% if test_macro is not none and test_macro is not undefined %}
+        {{ return(test_macro) }}
     {% endif %}
-    {% do namespaces.append('dbt') %}
-    {% do namespaces.append(project_name) %}
-    {% do namespaces.append('data_test_hooks') %}
 
-    {% for namespace_name in namespaces %}
-        {% if resolved.macro is none or resolved.macro is undefined %}
-            {% set namespace_value = context.get(namespace_name) %}
-            {% if namespace_value is not none %}
-                {% set candidate = namespace_value | attr(macro_name) %}
-                {% if candidate is not undefined %}
-                    {% set resolved.macro = candidate %}
-                {% endif %}
-            {% endif %}
-        {% endif %}
-    {% endfor %}
+    {% if child_test.get('package') is not none %}
+        {{ exceptions.raise_compiler_error("Composite child test `" ~ data_test_hooks.composite_test_label(child_test, 0) ~ "` names package `" ~ child_test.get('package') ~ "`, but package-qualified generic test macros are not supported unless dbt exposes `" ~ macro_name ~ "` directly in the composite test context. Use an inline `query` child or a singular test instead.") }}
+    {% endif %}
 
-    {{ return(resolved.macro) }}
+    {{ return(none) }}
 {% endmacro %}
 
 
 {% macro composite_builtin_test_sql(model, macro_name, kwargs) %}
+    {# dbt's built-in test macros are adapter-dispatched, so handle them explicitly. #}
     {% if macro_name == 'test_not_null' %}
         {{ return(adapter.dispatch('test_not_null', 'dbt')(model, **kwargs)) }}
     {% elif macro_name == 'test_unique' %}

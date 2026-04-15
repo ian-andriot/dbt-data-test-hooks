@@ -43,17 +43,8 @@ this package's `test` materialization:
 {% endmaterialization %}
 ```
 
-Then configure dbt so the `dbt` namespace resolves this package before the
-built-in macros:
-
-```yaml
-dispatch:
-  - macro_namespace: dbt
-    search_order: ["data_test_hooks", "dbt"]
-```
-
-Once installed, this package globally overrides dbt's built-in
-`test` materialization for data tests.
+Once installed, this package globally overrides dbt's built-in `test`
+materialization for data tests.
 
 - singular tests run through this package automatically
 - generic tests run through this package automatically

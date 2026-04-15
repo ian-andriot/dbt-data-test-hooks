@@ -80,6 +80,16 @@ The Fusion job is parse-only and non-blocking while the public Fusion interface
 is still beta. If it starts catching real package regressions consistently,
 make that job required before tagging a release.
 
+## dbt Upgrade Checklist
+
+Before tagging a release that widens or bumps dbt support:
+
+- Compare [macros/materializations/tests/test.sql](../macros/materializations/tests/test.sql) with dbt's current default `test` materialization.
+- Check the Snowflake adapter's `test` materialization wrapper for query-tag or transaction changes.
+- Run the DuckDB integration suite and compatibility matrix locally or in CI.
+- Run the Snowflake suite when the release touches constraints, rollback, query tags, or materialization flow.
+- Update [Adapter Support](adapters.md) when tested dbt or adapter versions change.
+
 ## Production Caveats
 
 - The local DuckDB suite is the required baseline, but it does not stand in for Snowflake semantics around `RELY`, clone-based rollback, or foreign keys.

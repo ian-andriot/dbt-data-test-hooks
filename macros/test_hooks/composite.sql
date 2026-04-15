@@ -139,6 +139,7 @@
         {{ exceptions.raise_compiler_error("Composite `query` child tests require a non-empty `sql` value.") }}
     {% endif %}
 
+    {# Query children use placeholder replacement only; they do not render arbitrary Jinja. #}
     {% set column_name = child_test.get('column_name') or outer_column_name %}
     {% set rendered_sql = query_sql | replace('__model__', model | string) | replace('{{ model }}', model | string) | replace('{{model}}', model | string) %}
     {% if column_name is not none %}
@@ -163,6 +164,7 @@
 
 
 {% macro resolve_composite_test_macro(child_test, macro_name) %}
+    {# Prefer explicitly available macros, then search common dbt namespaces. #}
     {% set resolved = namespace(macro=context.get(macro_name)) %}
     {% set namespaces = [] %}
     {% if child_test.get('package') is not none %}
@@ -189,6 +191,7 @@
 
 
 {% macro composite_builtin_test_sql(model, macro_name, kwargs) %}
+    {# dbt's built-in test macros are adapter-dispatched, so handle them explicitly. #}
     {% if macro_name == 'test_not_null' %}
         {{ return(adapter.dispatch('test_not_null', 'dbt')(model, **kwargs)) }}
     {% elif macro_name == 'test_unique' %}

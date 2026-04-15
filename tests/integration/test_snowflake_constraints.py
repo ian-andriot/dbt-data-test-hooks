@@ -23,6 +23,7 @@ def test_snowflake_constraint_hooks(snowflake_dbt_runner):
     snowflake_dbt_runner(["test", "--select", "constraint_primary_key"], expect_pass=True)
     snowflake_dbt_runner(["test", "--select", "constraint_unique_not_null"], expect_pass=True)
     snowflake_dbt_runner(["test", "--select", "constraint_not_null"], expect_pass=True)
+    snowflake_dbt_runner(["test", "--select", "tag:constraint_check"], expect_pass=True)
     snowflake_dbt_runner(["test", "--select", "constraint_fail_norely"], expect_pass=False)
 
     connection = _snowflake_connection()
@@ -88,6 +89,22 @@ def test_snowflake_constraint_hooks(snowflake_dbt_runner):
         assert any(row[0] == "FOREIGN KEY" and row[2] == "YES" for row in orders_constraints)
         assert any(row[0] == "UNIQUE" and row[2] == "YES" for row in customer_constraints)
         assert ("STATUS", "NO") in order_columns
+
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute("insert into STG_ORDERS (ORDER_ID, CUSTOMER_ID, AMOUNT, STATUS) values (999, 10, 1, 'invalid')")
+        except snowflake.connector.errors.ProgrammingError as exc:
+            assert "check" in str(exc).lower()
+        else:
+            raise AssertionError("Snowflake accepted a row that should violate STG_ORDERS_STATUS_CK")
+
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute("insert into CHECK_POST_HOOK_TARGET (ID, STATUS) values (999, 'invalid')")
+        except snowflake.connector.errors.ProgrammingError as exc:
+            assert "check" in str(exc).lower()
+        else:
+            raise AssertionError("Snowflake accepted a row that should violate CHECK_POST_HOOK_TARGET_CHECK_CK")
     finally:
         connection.close()
 

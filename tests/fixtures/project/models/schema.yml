@@ -86,12 +86,10 @@ models:
                     column_name: customer_id
                     to: ref('stg_customers')
                     field: customer_id
-              - query:
-                  name: no_negative_ids
-                  sql: |
-                    select *
-                    from __model__
-                    where id < 0
+              - query: |
+                  select *
+                  from {{ ref('composite_target').render() }}
+                  where id < 0
     columns:
       - name: id
         data_tests:
@@ -104,12 +102,10 @@ models:
                   - unique
                   - accepted_values:
                       values: [1, 2]
-                  - query:
-                      name: no_null_column_values
-                      sql: |
-                        select *
-                        from __model__
-                        where __column_name__ is null
+                  - query: |
+                      select *
+                      from {{ ref('composite_target').render() }}
+                      where id is null
       - name: customer_id
         data_tests:
           - data_test_hooks.composite:
@@ -143,12 +139,10 @@ models:
                     column_name: customer_id
                     to: ref('stg_customers')
                     field: customer_id
-              - query:
-                  name: id_one_is_invalid
-                  sql: |
-                    select *
-                    from __model__
-                    where id = 1
+              - query: |
+                  select *
+                  from {{ ref('composite_failure_target').render() }}
+                  where id = 1
     columns:
       - name: id
         data_tests:
@@ -161,12 +155,10 @@ models:
                   - unique
                   - accepted_values:
                       values: [1, 2]
-                  - query:
-                      name: id_one_is_invalid
-                      sql: |
-                        select *
-                        from __model__
-                        where __column_name__ = 1
+                  - query: |
+                      select *
+                      from {{ ref('composite_failure_target').render() }}
+                      where id = 1
       - name: customer_id
         data_tests:
           - data_test_hooks.composite:

@@ -7,10 +7,9 @@ macros:
       relation and returns one summary row for each failed test. Child tests
       use the same mapping shape as normal `data_tests` entries, such as
       `not_null: {arguments: {column_name: id}}`. Child configs are not
-      supported; put config on the composite test itself. Built-in dbt tests
-      supported by the convenience resolver are `not_null`, `unique`,
-      `accepted_values`, and `relationships`. Child tests can also use `query`
-      with inline SQL that returns failing rows.
+      supported; put config on the composite test itself. Built-in dbt tests are
+      resolved through adapter dispatch. Child tests can also use `query` with
+      inline SQL that returns failing rows.
     arguments:
       - name: model
         type: relation
@@ -19,7 +18,7 @@ macros:
         type: list[dict]
         description: >
           Composite child tests to run. Entries can be supported generic tests
-          or `query` entries with `name` and `sql`.
+          or `query` entries containing a SQL statement directly.
 
   - name: normalize_composite_test
     description: Normalize a composite child test from generic-test-shaped YAML.
@@ -46,7 +45,7 @@ macros:
         description: Raw child test key.
 
   - name: composite_test_package
-    description: Resolve the optional package namespace from a child test key.
+    description: Resolve the optional package namespace from a child test key so unsupported package-qualified children can fail clearly.
     arguments:
       - name: test_name
         type: string
@@ -67,18 +66,11 @@ macros:
 
   - name: composite_query_test_sql
     description: >
-      Render inline SQL for a composite `query` child test. Supports literal
-      `__model__` and `__column_name__` placeholders.
+      Return inline SQL for a composite `query` child test.
     arguments:
-      - name: model
-        type: relation
-        description: Relation under test.
       - name: child_test
         type: dict
         description: Composite query test configuration.
-      - name: outer_column_name
-        type: string
-        description: Column name from a column-level composite test.
 
   - name: resolve_composite_test_macro_name
     description: >

@@ -8,9 +8,6 @@ model-paths: ["models"]
 seed-paths: ["seeds"]
 macro-paths: ["macros"]
 test-paths: ["tests"]
-dispatch:
-  - macro_namespace: dbt
-    search_order: ["data_test_hooks", "dbt"]
 
 packages-install-path: dbt_packages
 

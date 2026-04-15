@@ -43,20 +43,6 @@ this package's `test` materialization:
 {% endmaterialization %}
 ```
 
-Then configure dbt so dbt-dispatched helper macros resolve this package before
-the built-in macros:
-
-```yaml
-dispatch:
-  - macro_namespace: dbt
-    search_order: ["data_test_hooks", "dbt"]
-```
-
-The root-project shim is what opts into the package's `test` materialization.
-Keep the dispatch block as well: the materialization still calls dbt's standard
-test helper macros, and this ordering keeps package compatibility shims ahead
-of the built-in fallback while preserving dbt as the final source.
-
 Once installed, this package globally overrides dbt's built-in `test`
 materialization for data tests.
 

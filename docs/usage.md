@@ -166,6 +166,31 @@ models:
                       {{ data_test_hooks.create_not_null(relation=ref('stg_orders')) }}
 ```
 
+Accepted-values test that creates a Snowflake `CHECK` constraint after passing:
+
+```yaml
+models:
+  - name: stg_orders
+    columns:
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["placed", "returned"]
+              config:
+                meta:
+                  test_post_hook:
+                    on_pass: >
+                      {{ data_test_hooks.create_check() }}
+```
+
+`create_check()` can infer the current test column and accepted values from an
+attached model or column `accepted_values` test. Singular tests and model hooks
+do not always expose that context, so pass `relation=`, `columns=`, `values=`,
+or `expression=` explicitly there. The helper uses Snowflake
+`enable novalidate` by default for existing tables. The accepted-values test
+already checked current rows, and the constraint enforces future DML.
+
 For composite validations that combine several tests into one dbt test result,
 see [Composite Data Tests](composite.md).
 
@@ -189,6 +214,7 @@ Available helper macros:
 - `data_test_hooks.primary_key(...)`
 - `data_test_hooks.create_unique(...)`
 - `data_test_hooks.create_not_null(...)`
+- `data_test_hooks.create_check(...)`
 - `data_test_hooks.foreign_key(...)`
 - `data_test_hooks.backup_relation(...)`
 - `data_test_hooks.restore_relation(...)`
@@ -201,12 +227,31 @@ tests plus inline `query` tests.
 
 For Snowflake rollback flows, see [Snowflake Rollback](snowflake-rollback.md).
 
+## Model Hooks
+
+The constraint and rollback macros return or execute SQL and can be used from
+dbt model hooks when the arguments are explicit. In that context there is no
+test result, so `on_pass` and `on_fail` do not apply, and helpers cannot infer
+`values=` from an `accepted_values` test.
+
+Example model post-hook:
+
+```yaml
+models:
+  - name: stg_orders
+    config:
+      post-hook:
+        - "{{ data_test_hooks.create_check(expression=\"status in ('placed', 'returned')\", relation=this) }}"
+```
+
 ## Macro Reference Files
 
 The package ships dbt-docs metadata next to the implementation SQL:
 
-- [`macros/test_hooks/macro_docs.yml`](../macros/test_hooks/macro_docs.yml)
 - [`macros/materializations/tests/materialization_docs.yml`](../macros/materializations/tests/materialization_docs.yml)
+- [`macros/test_hooks/composite_docs.yml`](../macros/test_hooks/composite_docs.yml)
+- [`macros/test_hooks/constraints/public_docs.yml`](../macros/test_hooks/constraints/public_docs.yml)
+- [`macros/test_hooks/rollback/rollback_docs.yml`](../macros/test_hooks/rollback/rollback_docs.yml)
 
 For day-to-day use, start with the public helper macros listed above. The YAML
 files also include lower-level implementation helpers because dbt docs reads

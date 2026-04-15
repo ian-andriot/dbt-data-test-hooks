@@ -123,13 +123,18 @@ can reuse dbt’s existing hook runner behavior.
 
 ## Constraint Macros
 
-Constraint helpers live in [constraints.sql](macros/test_hooks/constraints.sql).
+Public constraint and rollback wrappers live in
+[constraints.sql](macros/test_hooks/constraints.sql). Shared inference helpers
+live under [constraints/](macros/test_hooks/constraints), adapter
+implementations live in adapter-specific files, and Snowflake rollback helpers
+live under [rollback/](macros/test_hooks/rollback).
 
 Public macros:
 
 - `primary_key`
 - `create_unique`
 - `create_not_null`
+- `create_check`
 - `foreign_key`
 
 The public macros dispatch by adapter. DuckDB and Snowflake have separate
@@ -150,13 +155,15 @@ DuckDB support is limited by what DuckDB can change through `ALTER TABLE`:
 - PK: implemented with `ALTER TABLE ... ADD PRIMARY KEY`
 - UNIQUE: implemented with `CREATE UNIQUE INDEX`
 - NOT NULL: implemented with `ALTER TABLE ... ALTER COLUMN ... SET NOT NULL`
+- CHECK: validates existing rows, then skips persistent constraint creation
+  because DuckDB cannot add CHECK constraints via `ALTER TABLE`
 - FK: logged and skipped because DuckDB does not support adding FKs via
   `ALTER TABLE`
 
 ### Snowflake
 
-Snowflake uses `ALTER TABLE ... ADD CONSTRAINT ...` for PK, UK, and FK, and
-`MODIFY COLUMN ... SET NOT NULL` for not-null changes.
+Snowflake uses `ALTER TABLE ... ADD CONSTRAINT ...` for PK, UK, CHECK, and FK,
+and `MODIFY COLUMN ... SET NOT NULL` for not-null changes.
 
 The PK, UK, and FK helpers accept `rely=` and append `RELY` when requested.
 

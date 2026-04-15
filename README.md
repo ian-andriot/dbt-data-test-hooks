@@ -132,8 +132,8 @@ The current tested adapter story is:
 
 | Adapter | Conditional Hooks | Constraint Helpers | Restore Helpers | Validation |
 |---|---|---|---|
-| DuckDB | Yes | PK, UNIQUE, NOT NULL | No | Local CI |
-| Snowflake | Yes | PK, UNIQUE, NOT NULL, FK, `RELY` | Backup/restore and Time Travel | Manual/scheduled |
+| DuckDB | Yes | PK, UNIQUE, NOT NULL, CHECK validation | No | Local CI |
+| Snowflake | Yes | PK, UNIQUE, NOT NULL, CHECK, FK, `RELY` | Backup/restore and Time Travel | Manual/scheduled |
 | Other adapters | No | No | No | Runtime fail-fast CI with Postgres |
 
 ## Current Limitations

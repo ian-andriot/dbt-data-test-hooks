@@ -2,11 +2,11 @@
 
 ## Support Matrix
 
-| Adapter | Test Override | Conditional Hooks | PK | UNIQUE | NOT NULL | FK | Clone Rollback | Time Travel Restore | `RELY` | Validation |
-|---|---|---|---|---|---|---|---|---|---|
-| DuckDB | Yes | Yes | Yes | Yes | Yes | No | No | No | No | Local CI |
-| Snowflake | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Manual/scheduled |
-| Other adapters | No | No | No | No | No | No | No | No | No | Runtime fail-fast CI with Postgres |
+| Adapter | Test Override | Conditional Hooks | PK | UNIQUE | NOT NULL | CHECK | FK | Clone Rollback | Time Travel Restore | `RELY` | Validation |
+|---|---|---|---|---|---|---|---|---|---|---|
+| DuckDB | Yes | Yes | Yes | Yes | Yes | Validate only | No | No | No | No | Local CI |
+| Snowflake | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Manual/scheduled |
+| Other adapters | No | No | No | No | No | No | No | No | No | No | Runtime fail-fast CI with Postgres |
 
 ## Tested Versions
 
@@ -48,11 +48,14 @@ suite.
 - primary keys via `alter table ... add primary key`
 - unique constraints via `create unique index`
 - not null via `alter table ... alter column ... set not null`
+- check helpers validate existing rows but do not create a persistent constraint
+  because DuckDB does not support adding CHECK constraints through `alter table`
 - foreign keys skipped because DuckDB does not support adding them through
   `alter table`
 
-DuckDB covers hook behavior, PK/UK/not-null checks, and local development. It
-does not cover warehouses that can add foreign keys after the fact.
+DuckDB covers hook behavior, PK/UK/not-null checks, CHECK expression inference,
+and local development. It does not cover warehouses that can add foreign keys or
+post-create CHECK constraints.
 
 Composite tests run on DuckDB through the same overridden test materialization.
 The integration suite covers model-level and column-level composites, including
@@ -64,6 +67,10 @@ Snowflake support is implemented and covered by a gated integration test.
 
 - primary key, unique, and foreign key helpers support `rely=`
 - not null uses Snowflake column modification syntax
+- check constraints use `alter table ... add constraint ... check (...) enable
+  novalidate` and are enforced for future DML; see Snowflake's
+  [CHECK constraints](https://docs.snowflake.com/en/sql-reference/constraints-overview#check-constraints)
+  notes
 - clone rollback helpers use clone/swap semantics
 - rollback helpers are table-only today; views and dynamic tables fail fast
 - Time Travel restore uses `insert overwrite` against the table state before
@@ -91,6 +98,8 @@ Constraint helper defaults in the first release:
   current hook context; otherwise pass it explicitly
 - `columns=` defaults to the current `column_name` when dbt exposes it, which is
   primarily useful for generic column tests
+- `create_check()` can also infer `values=` from `accepted_values`; pass
+  `expression=` explicitly for any other CHECK shape
 - unsupported adapters should be treated as unsupported; the package does not
   try to provide best-effort fallback behavior outside DuckDB and Snowflake
 - Postgres is used in CI to verify unsupported constraint helpers fail with a

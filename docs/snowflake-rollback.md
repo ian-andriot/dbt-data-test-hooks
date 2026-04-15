@@ -84,9 +84,19 @@ current invocation started. That makes it useful for a `dbt build` flow where
 an incremental model updates an existing table and a downstream test rejects
 the new rows.
 
+This pairs best with dbt's Snowflake incremental
+[`insert_overwrite` strategy](https://docs.getdbt.com/reference/resource-configs/snowflake-configs?version=1.11#merge-behavior-incremental-models),
+where the model writes into an existing table instead of replacing the table
+object. The rollback helper uses the same table-preserving idea: overwrite the
+current table contents from the table's pre-run Time Travel state.
+
 This helper only works when the target table already existed before the dbt
 invocation. It restores rows into the current table shape, so use clone/swap
 rollback instead when a run may create, replace, drop, or change columns.
+Regular dbt table models usually run as create-or-replace operations, so the
+old object is not a clean row-state target for this helper. Incremental table
+models are the safer fit because the table object remains in place and the
+failed run changed its rows.
 
 Missing relations raise by default. Pass `ignore_missing_relation=true` only if
 a missing table is an acceptable no-op for that specific hook.
@@ -104,3 +114,21 @@ Use Time Travel restore when:
 - the table already exists
 - the table shape is expected to stay compatible
 - the failed validation should revert row state to before the current dbt run
+
+## Failed-Row Handling
+
+Rollback is not the only way to handle bad writes. If the desired behavior is
+"load good rows, keep bad rows for inspection," Snowflake's
+[DML error logging and error tables](https://docs.snowflake.com/en/user-guide/data-load-overview#error-logging-and-error-tables)
+are the broader native feature to evaluate. They apply to supported DML/load
+operations, not just CHECK constraints. Enable `ERROR_LOGGING = true` on the
+base table and keep `OPT_OUT_ERROR_LOGGING = false` for the session; failed rows
+are available through `ERROR_TABLE(<base_table>)`.
+
+That is a different design from this package's hook helpers. Hook-based
+rollback assumes the write either stays or gets reverted after a validation
+result. Error logging assumes the write path itself is allowed to keep valid
+rows while routing failed rows elsewhere. For dbt model SQL, that usually means
+writing into a base table configured for DML error logging, or using an explicit
+split pattern that writes valid rows into the target relation and invalid rows
+into an error relation.

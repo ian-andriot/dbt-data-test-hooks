@@ -1,0 +1,111 @@
+name: Prepare Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version without the leading v
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  prepare-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Update package version references
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          version = "${{ inputs.version }}"
+          replacements = {
+              Path("dbt_project.yml"): [
+                  (r"(?m)^version: .*$", f"version: {version}"),
+              ],
+              Path("pyproject.toml"): [
+                  (r'(?m)^version = ".*"$', f'version = "{version}"'),
+              ],
+              Path("README.md"): [
+                  (r"- package version: `[^`]+`", f"- package version: `{version}`"),
+              ],
+              Path("docs/installation.md"): [
+                  (r"(?m)^    revision: v.*$", f"    revision: v{version}"),
+                  (r"(?m)^    version: .*$", f"    version: {version}"),
+              ],
+          }
+
+          for path, patterns in replacements.items():
+              content = path.read_text(encoding="utf-8")
+              for pattern, replacement in patterns:
+                  content, count = re.subn(pattern, replacement, content, count=1)
+                  if count != 1:
+                      raise SystemExit(f"Expected one version replacement in {path} for {pattern!r}, got {count}.")
+              path.write_text(content, encoding="utf-8")
+          PY
+
+      - name: Verify unreleased changie fragments exist
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          fragment_count="$(find .changes/unreleased -maxdepth 1 -type f \( -name '*.yaml' -o -name '*.yml' \) | wc -l | tr -d ' ')"
+          if [ "${fragment_count}" -eq 0 ]; then
+            echo "No unreleased changie fragments found."
+            exit 1
+          fi
+
+      - name: Validate changie release batch
+        uses: miniscruff/changie-action@v3
+        with:
+          version: latest
+          args: batch ${{ inputs.version }} --dry-run
+
+      - name: Batch changie release
+        uses: miniscruff/changie-action@v3
+        with:
+          version: latest
+          args: batch ${{ inputs.version }}
+
+      - name: Merge changie fragments
+        uses: miniscruff/changie-action@v3
+        with:
+          version: latest
+          args: merge
+
+      - name: Confirm release version
+        id: release-version
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          release_version="$(grep -m1 '^## ' CHANGELOG.md | sed 's/^## //')"
+          if [ "${release_version}" != "${{ inputs.version }}" ]; then
+            echo "Expected CHANGELOG.md to start with version ${{ inputs.version }}, got ${release_version}."
+            exit 1
+          fi
+
+          echo "version=${release_version}" >> "$GITHUB_OUTPUT"
+
+      - name: Create release pull request
+        uses: peter-evans/create-pull-request@v8
+        with:
+          branch: release/v${{ steps.release-version.outputs.version }}
+          commit-message: "release: v${{ steps.release-version.outputs.version }}"
+          title: "release: v${{ steps.release-version.outputs.version }}"
+          body: |
+            ## Summary
+
+            - batch changie fragments for v${{ steps.release-version.outputs.version }}
+            - merge the release notes into CHANGELOG.md
+            - clear the unreleased YAML fragments consumed by this release

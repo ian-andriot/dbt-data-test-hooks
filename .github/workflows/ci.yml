@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  duckdb-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+
+      - name: Sync dependencies
+        run: uv sync --frozen
+
+      - name: Run DuckDB integration suite
+        run: uv run pytest -m "not snowflake and not postgres" -q
+
+      - name: Upload fixture logs and targets
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ci-dbt-artifacts
+          if-no-files-found: ignore
+          path: |
+            tests/fixtures/project/logs
+            tests/fixtures/project/target

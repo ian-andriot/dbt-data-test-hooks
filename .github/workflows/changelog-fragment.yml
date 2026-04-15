@@ -1,0 +1,55 @@
+name: Changelog Fragment
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  changelog-fragment:
+    runs-on: ubuntu-latest
+    outputs:
+      requires_fragment: ${{ steps.fragment-check.outputs.requires_fragment }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Check for changelog fragment when needed
+        id: fragment-check
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          base_ref="${{ github.base_ref }}"
+          git fetch origin "${base_ref}" --depth=1
+
+          changed_files="$(git diff --name-only "origin/${base_ref}"...HEAD)"
+          echo "${changed_files}"
+
+          non_docs_changes="$(echo "${changed_files}" | grep -Ev '^(README\.md|CHANGELOG\.md|ARCHITECTURE\.md|CONTRIBUTING\.md|LICENSE|\.github/|\.changes/|docs/.*\.md$|.*\.md$)' || true)"
+
+          if [ -z "${non_docs_changes}" ]; then
+            echo "Only docs/CI-style changes detected; no changelog fragment required."
+            echo "requires_fragment=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          fragment_count="$(find .changes/unreleased -maxdepth 1 -type f -name '*.yaml' | wc -l | tr -d ' ')"
+
+          if [ "${fragment_count}" -eq 0 ]; then
+            echo "User-visible or code changes detected but no .changes fragment was added."
+            exit 1
+          fi
+
+          echo "Changelog fragment found."
+          echo "requires_fragment=true" >> "$GITHUB_OUTPUT"
+
+      - name: Validate changie fragments
+        if: steps.fragment-check.outputs.requires_fragment == 'true'
+        uses: miniscruff/changie-action@v3
+        with:
+          version: latest
+          args: batch auto --dry-run

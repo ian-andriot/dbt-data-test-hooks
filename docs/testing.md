@@ -71,8 +71,11 @@ Current repository automation:
   and unsupported-adapter runtime fallback checks
 - `pre-commit.yml`: repository hygiene checks
 - `changelog-fragment.yml`: requires a `.changes/` fragment for non-docs PRs
+  unless the PR has the `Skip Changelog` label
 - `links.yml`: Markdown link checking
 - `snowflake.yml`: maintainer-triggered or scheduled Snowflake validation
+- `upstream-materialization-watch.yml`: scheduled upstream dbt materialization
+  drift detection that opens or updates a GitHub issue
 
 Routine GitHub PR CI runs DuckDB and compatibility checks. Snowflake validation
 lives in a separate workflow so trial-account credits are not consumed on every

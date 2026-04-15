@@ -1,0 +1,250 @@
+version: 2
+
+macros:
+  - name: default__backup_relation
+    description: >
+      Internal default dispatched implementation for `backup_relation`. Raises
+      a compiler error for unsupported adapters.
+    arguments:
+      - name: relation
+        type: relation
+        description: Target relation to back up.
+      - name: backup_relation
+        type: relation
+        description: Optional explicit backup relation.
+      - name: backup_suffix
+        type: string
+        description: Suffix used when deriving a backup relation name.
+      - name: transient
+        type: boolean
+        description: Optional explicit transient flag.
+
+  - name: default__restore_relation
+    description: >
+      Internal default dispatched implementation for `restore_relation`.
+      Raises a compiler error for unsupported adapters.
+    arguments:
+      - name: relation
+        type: relation
+        description: Target live relation to restore.
+      - name: backup_relation
+        type: relation
+        description: Optional explicit backup relation.
+      - name: backup_suffix
+        type: string
+        description: Suffix used when deriving a backup relation name.
+      - name: transient
+        type: boolean
+        description: Optional explicit transient flag.
+
+  - name: default__restore_relation_from_time_travel
+    description: >
+      Internal default dispatched implementation for
+      `restore_relation_from_time_travel`. Raises a compiler error for
+      unsupported adapters.
+    arguments:
+      - name: relation
+        type: relation
+        description: Existing relation to restore.
+      - name: timestamp
+        type: any
+        description: Optional Time Travel timestamp string or datetime-like value.
+      - name: ignore_missing_relation
+        type: boolean
+        description: Whether missing relations should be ignored.
+
+  - name: default__drop_backup_relation
+    description: >
+      Internal default dispatched implementation for `drop_backup_relation`.
+      Raises a compiler error for unsupported adapters.
+    arguments:
+      - name: relation
+        type: relation
+        description: Live relation associated with the backup.
+      - name: backup_relation
+        type: relation
+        description: Optional explicit backup relation.
+      - name: backup_suffix
+        type: string
+        description: Suffix used when deriving a backup relation name.
+
+  - name: default__create_primary_key
+    description: >
+      Internal default dispatched implementation for `primary_key`. Raises
+      a compiler error for unsupported adapters.
+    arguments:
+      - name: columns
+        type: string|list[string]
+        description: Column name or column list to include in the primary key.
+      - name: relation
+        type: relation
+        description: Target relation to alter.
+      - name: constraint_name
+        type: string
+        description: Optional explicit constraint name.
+      - name: rely
+        type: boolean
+        description: Optional adapter-specific rely flag.
+
+  - name: relation_candidates_from_test_node
+    description: Resolve candidate target relations from a parsed dbt test node.
+    arguments:
+      - name: test_node
+        type: dict
+        description: Parsed dbt test node.
+
+  - name: relation_candidates_from_node_ids
+    description: Resolve candidate relations from parsed dbt node IDs.
+    arguments:
+      - name: node_ids
+        type: list[string]
+        description: Parsed dbt node IDs.
+
+  - name: relation_candidates_from_refs
+    description: Resolve candidate relations from parsed `ref` entries.
+    arguments:
+      - name: refs
+        type: list
+        description: Parsed dbt ref entries.
+
+  - name: relation_candidates_from_sources
+    description: Resolve candidate relations from parsed `source` entries.
+    arguments:
+      - name: sources
+        type: list
+        description: Parsed dbt source entries.
+
+  - name: relation_from_node
+    description: Convert a parsed dbt node or source node into an API relation.
+    arguments:
+      - name: node
+        type: dict
+        description: Parsed dbt node or source node.
+
+  - name: relation_from_ref_reference
+    description: Resolve a relation from a parsed dbt `ref` entry.
+    arguments:
+      - name: ref_reference
+        type: any
+        description: Parsed dbt ref reference.
+
+  - name: dedupe_relations
+    description: Dedupe relation candidates by rendered relation name.
+    arguments:
+      - name: relations
+        type: list[relation]
+        description: Relation candidates to dedupe.
+
+  - name: sql_string_literal
+    description: Escape a value as a SQL string literal for metadata queries.
+    arguments:
+      - name: value
+        type: any
+        description: Value to escape.
+
+  - name: duckdb__primary_key_exists
+    description: Check whether a DuckDB table already has a primary key.
+    arguments:
+      - name: relation
+        type: relation
+        description: Relation to inspect.
+
+  - name: snowflake__ignore_existing_named_constraint_sql
+    description: >
+      Wrap Snowflake constraint DDL in a single `execute immediate` block that
+      skips only when the intended constraint name already exists on the target
+      table and re-raises other statement errors.
+    arguments:
+      - name: statement_sql
+        type: string
+        description: Constraint DDL statement to execute.
+      - name: relation
+        type: relation
+        description: Relation being altered.
+      - name: constraint_name
+        type: string
+        description: Expected constraint name.
+
+  - name: snowflake__ignore_existing_column_state_sql
+    description: >
+      Wrap Snowflake column-state DDL in a single `execute immediate` block that
+      skips already-applied column state and re-raises other statement errors.
+    arguments:
+      - name: statement_sql
+        type: string
+        description: Column DDL statement to execute.
+
+  - name: default__create_unique
+    description: >
+      Internal default dispatched implementation for `create_unique`. Raises a
+      compiler error for unsupported adapters.
+    arguments:
+      - name: columns
+        type: string|list[string]
+        description: Column name or column list to enforce as unique.
+      - name: relation
+        type: relation
+        description: Target relation to alter.
+      - name: constraint_name
+        type: string
+        description: Optional explicit constraint or index name.
+      - name: rely
+        type: boolean
+        description: Optional adapter-specific rely flag.
+
+  - name: default__create_not_null
+    description: >
+      Internal default dispatched implementation for `create_not_null`. Raises a
+      compiler error for unsupported adapters.
+    arguments:
+      - name: columns
+        type: string|list[string]
+        description: Column name or column list to set to `NOT NULL`.
+      - name: relation
+        type: relation
+        description: Target relation to alter.
+
+  - name: default__create_check
+    description: >
+      Internal default dispatched implementation for `create_check`. Raises a
+      compiler error for unsupported adapters.
+    arguments:
+      - name: expression
+        type: string
+        description: Explicit CHECK expression.
+      - name: relation
+        type: relation
+        description: Target relation to alter.
+      - name: constraint_name
+        type: string
+        description: Optional explicit constraint name.
+      - name: columns
+        type: string|list[string]
+        description: Column name or column list used for expression inference.
+      - name: values
+        type: list
+        description: Accepted values used for expression inference.
+
+  - name: default__create_foreign_key
+    description: >
+      Internal default dispatched implementation for `foreign_key`.
+      Raises a compiler error for unsupported adapters.
+    arguments:
+      - name: columns
+        type: string|list[string]
+        description: Child-side foreign key column name or column list.
+      - name: pk_relation
+        type: relation
+        description: Referenced parent relation.
+      - name: pk_columns
+        type: string|list[string]
+        description: Referenced parent column name or column list.
+      - name: fk_relation
+        type: relation
+        description: Explicit child relation to alter.
+      - name: constraint_name
+        type: string
+        description: Optional explicit constraint name.
+      - name: rely
+        type: boolean
+        description: Optional adapter-specific rely flag.

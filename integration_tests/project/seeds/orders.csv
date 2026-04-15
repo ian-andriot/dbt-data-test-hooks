@@ -1,6 +1,0 @@
-order_id,customer_id,amount,status
-1,10,100,placed
-2,11,200,placed
-3,12,300,returned
-4,12,300,returned
-

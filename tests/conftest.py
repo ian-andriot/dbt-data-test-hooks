@@ -6,11 +6,13 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from dotenv import load_dotenv
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PROJECT_TEMPLATE = ROOT / "integration_tests" / "project"
-TMP_ROOT = ROOT / "integration_tests" / ".tmp"
+PROJECT_TEMPLATE = ROOT / "tests" / "fixtures" / "project"
+
+load_dotenv(ROOT / ".env")
 
 
 class DbtResult:
@@ -45,7 +47,7 @@ def profiles_dir(tmp_path: Path) -> Path:
 
 def write_duckdb_profile(profiles_dir: Path, target_name: str = "duckdb") -> None:
     profile = f"""
-dbt_data_test_hooks:
+data_test_hooks:
   target: {target_name}
   outputs:
     {target_name}:
@@ -70,7 +72,7 @@ def write_snowflake_profile(profiles_dir: Path) -> bool:
         return False
 
     profile = f"""
-dbt_data_test_hooks:
+data_test_hooks:
   target: snowflake
   outputs:
     snowflake:

@@ -1,0 +1,130 @@
+version: 2
+
+macros:
+  - name: primary_key
+    description: >
+      Create a primary key constraint after a test completes. When called from a
+      generic test, `columns` defaults to the current test column and `relation`
+      defaults to the attached model relation when dbt exposes it in test context.
+    arguments:
+      - name: columns
+        type: string|list[string]
+        description: Column name or column list to include in the primary key.
+      - name: relation
+        type: relation
+        description: >
+          Target relation to alter. Optional when the current test is attached to
+          a model relation dbt can resolve automatically.
+      - name: constraint_name
+        type: string
+        description: >
+          Optional explicit constraint name. When omitted, adapter-specific
+          defaults are generated.
+      - name: rely
+        type: boolean
+        description: >
+          Snowflake-only option to append `RELY` to the created constraint.
+
+  - name: create_unique
+    description: >
+      Create a uniqueness constraint or equivalent structure after a test
+      completes. When called from a generic test, `columns` defaults to the
+      current test column and `relation` defaults to the attached model relation
+      when available.
+    arguments:
+      - name: columns
+        type: string|list[string]
+        description: Column name or column list to enforce as unique.
+      - name: relation
+        type: relation
+        description: >
+          Target relation to alter. Optional when dbt exposes the attached model
+          relation in test context.
+      - name: constraint_name
+        type: string
+        description: >
+          Optional explicit constraint or index name. When omitted, an
+          adapter-specific default is generated.
+      - name: rely
+        type: boolean
+        description: >
+          Snowflake-only option to append `RELY` to the created constraint.
+
+  - name: create_not_null
+    description: >
+      Set one or more columns to `NOT NULL` after a test completes. When called
+      from a generic test, `columns` defaults to the current test column and
+      `relation` defaults to the attached model relation when available.
+    arguments:
+      - name: columns
+        type: string|list[string]
+        description: Column name or column list to set to `NOT NULL`.
+      - name: relation
+        type: relation
+        description: >
+          Target relation to alter. Optional when dbt exposes the attached model
+          relation in test context.
+
+  - name: create_check
+    description: >
+      Create or validate a CHECK constraint after a test completes. When called
+      from an `accepted_values` test, `columns` defaults to the current test
+      column and `values` defaults to the test's accepted values. Snowflake
+      creates an `ENABLE NOVALIDATE` CHECK constraint for future DML. DuckDB
+      validates existing rows and skips persistent constraint creation because
+      DuckDB cannot add CHECK constraints through `ALTER TABLE`.
+    arguments:
+      - name: expression
+        type: string
+        description: >
+          Explicit CHECK expression. Optional when calling from an
+          `accepted_values` test or when `columns` and `values` are supplied.
+      - name: relation
+        type: relation
+        description: >
+          Target relation to alter. Optional when dbt exposes the attached model
+          relation in test context.
+      - name: constraint_name
+        type: string
+        description: Optional explicit constraint name.
+      - name: columns
+        type: string|list[string]
+        description: >
+          Column name used to infer an accepted-values CHECK expression. Defaults
+          to the current test column when available.
+      - name: values
+        type: list
+        description: >
+          Accepted values used to infer a CHECK expression. Defaults to the
+          `values` argument from an attached `accepted_values` test.
+
+  - name: foreign_key
+    description: >
+      Create a foreign key constraint after a test completes. The child-side
+      columns default to the current test column and attached model relation when
+      dbt exposes them. The parent relation and parent columns must still be
+      supplied explicitly.
+    arguments:
+      - name: columns
+        type: string|list[string]
+        description: Child-side foreign key column name or column list.
+      - name: pk_relation
+        type: relation
+        description: Referenced parent relation.
+      - name: pk_columns
+        type: string|list[string]
+        description: Referenced parent column name or column list.
+      - name: fk_relation
+        type: relation
+        description: >
+          Optional explicit child relation. Defaults to the attached model
+          relation when dbt exposes it in test context.
+      - name: constraint_name
+        type: string
+        description: >
+          Optional explicit constraint name. When omitted, adapter-specific
+          defaults are generated.
+      - name: rely
+        type: boolean
+        description: >
+          Snowflake-only option to append `RELY` to the created constraint.

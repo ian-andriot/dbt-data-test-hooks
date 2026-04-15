@@ -1,0 +1,92 @@
+version: 2
+
+macros:
+  - name: backup_relation
+    description: >
+      Create a restorable backup of a relation before a risky change. On
+      Snowflake this is backed by zero-copy cloning. This helper is aimed at
+      explicit deployment or rollback flows. It currently supports Snowflake
+      tables only.
+    arguments:
+      - name: relation
+        type: relation
+        description: Target relation to back up.
+      - name: backup_relation
+        type: relation
+        description: >
+          Optional explicit backup relation. When omitted, the package creates
+          a relation in the same database and schema with the `backup_suffix`
+          appended to the identifier.
+      - name: backup_suffix
+        type: string
+        description: >
+          Optional explicit suffix used when `backup_relation` is omitted. When
+          omitted entirely, dbt's native backup naming convention is used.
+      - name: transient
+        type: boolean
+        description: >
+          Optional explicit Snowflake transient flag for contexts where dbt
+          model config is not available, such as `run-operation`.
+
+  - name: restore_relation
+    description: >
+      Restore a relation from a previously created backup. On Snowflake this
+      swaps the live and backup tables when both exist, or recreates the live
+      relation from the backup when it does not. It currently supports
+      Snowflake tables only.
+    arguments:
+      - name: relation
+        type: relation
+        description: Target live relation to restore.
+      - name: backup_relation
+        type: relation
+        description: Optional explicit backup relation to restore from.
+      - name: backup_suffix
+        type: string
+        description: >
+          Optional explicit suffix used when `backup_relation` is omitted. When
+          omitted entirely, dbt's native backup naming convention is used.
+      - name: transient
+        type: boolean
+        description: >
+          Optional explicit Snowflake transient flag for contexts where dbt
+          model config is not available, such as `run-operation`.
+
+  - name: drop_backup_relation
+    description: >
+      Remove a backup relation created by `backup_relation`. This is typically
+      the cleanup step after a successful validation.
+    arguments:
+      - name: relation
+        type: relation
+        description: Live relation associated with the backup.
+      - name: backup_relation
+        type: relation
+        description: Optional explicit backup relation to drop.
+      - name: backup_suffix
+        type: string
+        description: >
+          Optional explicit suffix used when `backup_relation` is omitted. When
+          omitted entirely, dbt's native backup naming convention is used.
+
+  - name: restore_relation_from_time_travel
+    description: >
+      Snowflake-only helper that restores an existing table's rows from Time
+      Travel using `insert overwrite`. When `timestamp` is omitted, the helper
+      restores the table to dbt's `run_started_at` timestamp for the current
+      invocation. This is intended for failing post-hook validation after an
+      incremental or otherwise stateful model run.
+    arguments:
+      - name: relation
+        type: relation
+        description: Existing Snowflake table to restore.
+      - name: timestamp
+        type: any
+        description: >
+          Optional Time Travel timestamp string or datetime-like value. Defaults
+          to dbt's `run_started_at`.
+      - name: ignore_missing_relation
+        type: boolean
+        description: >
+          Return without error when the relation does not exist. Defaults to
+          false so failed restores remain visible.

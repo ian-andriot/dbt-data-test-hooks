@@ -4,7 +4,7 @@
 
 ## Validation
 
-- [ ] Ran `uv run pytest tests/integration/test_baseline_behavior.py tests/integration/test_hooks.py tests/integration/test_constraints.py -q`
+- [ ] Ran `uv run pytest -m "not snowflake and not postgres" -q`
 - [ ] Ran `uv run pytest tests/integration/test_snowflake_behavior.py -q` if Snowflake behavior changed
 - [ ] Ran `uv run pre-commit run --all-files`
 
@@ -20,4 +20,4 @@
 
 - [ ] Updated `README.md`
 - [ ] Updated `ARCHITECTURE.md` if implementation details changed
-- [ ] Added a `.changes/` fragment for user-visible changes
+- [ ] Added a `.changes/unreleased/*.yaml` fragment for user-visible changes, or applied the `Skip Changelog` label

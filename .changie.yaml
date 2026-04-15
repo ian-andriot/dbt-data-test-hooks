@@ -1,20 +1,30 @@
 changeFormat: "- {{ .Body }}"
 changesDir: .changes
 changelogPath: CHANGELOG.md
+headerPath: header.tpl.md
 kindFormat: "### {{ .Kind }}"
 kinds:
-  - label: Added
-    key: added
-  - label: Changed
-    key: changed
+  - label: Features
+    key: Features
+    auto: minor
+  - label: Fixes
+    key: Fixes
+    auto: patch
+  - label: Under the Hood
+    key: Under the Hood
+    auto: patch
+  - label: Dependencies
+    key: Dependencies
+    auto: patch
+  - label: Security
+    key: Security
+    auto: patch
   - label: Docs
-    key: docs
-  - label: Fixed
-    key: fixed
-  - label: Removed
-    key: removed
+    key: Docs
+    auto: patch
 newlines:
   afterChange: 1
+  afterChangelogHeader: 1
   afterKind: 1
   afterVersion: 1
   beforeKind: 1

@@ -1,0 +1,3 @@
+kind: Fixes
+body: Route WARN test results through always hooks without triggering on_fail hooks.
+time: 2026-04-15T19:42:00-04:00

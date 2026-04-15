@@ -8,6 +8,7 @@ permissions:
 
 jobs:
   changelog-fragment:
+    if: ${{ !contains(github.event.pull_request.labels.*.name, 'Skip Changelog') }}
     runs-on: ubuntu-latest
     outputs:
       requires_fragment: ${{ steps.fragment-check.outputs.requires_fragment }}
@@ -37,14 +38,15 @@ jobs:
             exit 0
           fi
 
-          fragment_count="$(find .changes/unreleased -maxdepth 1 -type f -name '*.yaml' | wc -l | tr -d ' ')"
+          changed_fragment_count="$(echo "${changed_files}" | grep -E '^\.changes/unreleased/[^/]+\.ya?ml$' | wc -l | tr -d ' ')"
 
-          if [ "${fragment_count}" -eq 0 ]; then
-            echo "User-visible or code changes detected but no .changes fragment was added."
+          if [ "${changed_fragment_count}" -eq 0 ]; then
+            echo "User-visible or code changes detected but this PR did not add or modify a .changes/unreleased/*.yaml fragment."
+            echo "Add a changie fragment with 'changie new', or apply the 'Skip Changelog' label if the change does not need release notes."
             exit 1
           fi
 
-          echo "Changelog fragment found."
+          echo "PR changelog fragment found."
           echo "requires_fragment=true" >> "$GITHUB_OUTPUT"
 
       - name: Validate changie fragments

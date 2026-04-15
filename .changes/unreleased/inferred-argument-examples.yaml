@@ -1,0 +1,3 @@
+kind: Docs
+body: Simplify documentation examples to rely on inferred relation and column context where generic tests provide it.
+time: 2026-04-15T00:00:00-04:00

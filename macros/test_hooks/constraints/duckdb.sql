@@ -9,7 +9,7 @@
 {% macro duckdb__create_unique(columns, relation=none, constraint_name=none, rely=none) %}
     {% set target_relation = data_test_hooks.resolve_graph_target_relation(relation, 'target relation for create_unique') %}
     {% set resolved_columns = data_test_hooks.resolve_constraint_columns(columns, 'create_unique') %}
-    {% set index_name = constraint_name or (data_test_hooks.default_constraint_name(target_relation, resolved_columns, 'uk') | lower) %}
+    {% set index_name = adapter.quote_as_configured(constraint_name or (data_test_hooks.default_constraint_name(target_relation, resolved_columns, 'uk') | lower), 'identifier') %}
     {% do run_query("create unique index if not exists " ~ index_name ~ " on " ~ target_relation ~ " (" ~ data_test_hooks.constraint_column_csv(resolved_columns) ~ ")") %}
     {{ return('') }}
 {% endmacro %}

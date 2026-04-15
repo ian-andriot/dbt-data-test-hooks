@@ -57,3 +57,12 @@ def test_singular_hook_relation_inference_failure_is_explicit(dbt_runner):
     result = dbt_runner(["test", "--select", "singular_inference_ambiguous"], expect_pass=False)
 
     assert "Could not resolve a target relation for create_not_null" in result.stdout
+
+
+def test_invalid_hook_payload_fails_fast(dbt_runner):
+    dbt_runner(["deps"])
+    dbt_runner(["seed"])
+    dbt_runner(["run"])
+    result = dbt_runner(["test", "--select", "hook_invalid_payload"], expect_pass=False)
+
+    assert "hook dict requires a non-empty string `sql` value" in result.stdout

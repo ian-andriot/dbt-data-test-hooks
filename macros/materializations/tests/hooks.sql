@@ -21,6 +21,12 @@
 {% macro resolve_test_post_hook(meta) %}
   {% set raw_post_hook = data_test_hooks.resolve_test_hook(meta, 'test_post_hook') %}
   {% if raw_post_hook is mapping and 'sql' not in raw_post_hook and 'transaction' not in raw_post_hook %}
+      {% set allowed_keys = ['always', 'on_pass', 'on-pass', 'on_fail', 'on-fail'] %}
+      {% for key_name in raw_post_hook.keys() %}
+          {% if key_name not in allowed_keys %}
+              {{ exceptions.raise_compiler_error("test_post_hook only supports `always`, `on_pass`, and `on_fail` buckets. Got `" ~ key_name ~ "`.") }}
+          {% endif %}
+      {% endfor %}
       {% set resolved = {} %}
       {% for key_name in ['always', 'on_pass', 'on_fail'] %}
           {% set value = namespace(item=none) %}
@@ -36,20 +42,49 @@
   {{ return({'always': raw_post_hook, 'on_pass': none, 'on_fail': none}) }}
 {% endmacro %}
 
+{% macro normalize_test_hook_mapping(raw_hook, context_name) %}
+  {% set allowed_keys = ['sql', 'transaction'] %}
+  {% for key_name in raw_hook.keys() %}
+      {% if key_name not in allowed_keys %}
+          {{ exceptions.raise_compiler_error(context_name ~ " hook dict only supports `sql` and `transaction`. Got `" ~ key_name ~ "`.") }}
+      {% endif %}
+  {% endfor %}
+  {% set hook_sql = raw_hook.get('sql') %}
+  {% if hook_sql is not string or (hook_sql | trim) == '' %}
+      {{ exceptions.raise_compiler_error(context_name ~ " hook dict requires a non-empty string `sql` value.") }}
+  {% endif %}
+  {% if raw_hook.get('transaction') is not none and raw_hook.get('transaction') is not boolean %}
+      {{ exceptions.raise_compiler_error(context_name ~ " hook dict `transaction` value must be true or false.") }}
+  {% endif %}
+  {{ return({'sql': hook_sql, 'transaction': raw_hook.get('transaction', true)}) }}
+{% endmacro %}
+
 {% macro normalize_test_hooks(raw_hooks) %}
   {% set hooks = [] %}
-  {% if raw_hooks is string %}
+  {% if raw_hooks is none %}
+      {{ return(hooks) }}
+  {% elif raw_hooks is string %}
+      {% if (raw_hooks | trim) == '' %}
+          {{ exceptions.raise_compiler_error("Test hook SQL must be a non-empty string.") }}
+      {% endif %}
       {% do hooks.append(fromjson(make_hook_config(raw_hooks, true))) %}
   {% elif raw_hooks is mapping %}
-      {% do hooks.append({'sql': raw_hooks.get('sql'), 'transaction': raw_hooks.get('transaction', true)}) %}
+      {% do hooks.append(data_test_hooks.normalize_test_hook_mapping(raw_hooks, 'Test')) %}
   {% elif raw_hooks is iterable %}
       {% for hook in raw_hooks %}
           {% if hook is string %}
+              {% if (hook | trim) == '' %}
+                  {{ exceptions.raise_compiler_error("Test hook SQL must be a non-empty string.") }}
+              {% endif %}
               {% do hooks.append(fromjson(make_hook_config(hook, true))) %}
           {% elif hook is mapping %}
-              {% do hooks.append({'sql': hook.get('sql'), 'transaction': hook.get('transaction', true)}) %}
+              {% do hooks.append(data_test_hooks.normalize_test_hook_mapping(hook, 'Test')) %}
+          {% else %}
+              {{ exceptions.raise_compiler_error("Test hook lists only support SQL strings and hook dicts.") }}
           {% endif %}
       {% endfor %}
+  {% else %}
+      {{ exceptions.raise_compiler_error("Test hooks must be a SQL string, hook dict, or list of those values.") }}
   {% endif %}
   {{ return(hooks) }}
 {% endmacro %}

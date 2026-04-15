@@ -31,13 +31,13 @@ jobs:
           fi
 
       - name: Batch changie release
-        uses: miniscruff/changie-action@v2
+        uses: miniscruff/changie-action@v3
         with:
           version: latest
           args: batch ${{ inputs.version }}
 
       - name: Merge changie fragments
-        uses: miniscruff/changie-action@v2
+        uses: miniscruff/changie-action@v3
         with:
           version: latest
           args: merge

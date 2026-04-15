@@ -3,7 +3,7 @@
 ## Support Matrix
 
 | Adapter | Test Override | Conditional Hooks | PK | UNIQUE | NOT NULL | CHECK | FK | Clone Rollback | Time Travel Restore | `RELY` | Validation |
-|---|---|---|---|---|---|---|---|---|---|---|
+|---|---|---|---|---|---|---|---|---|---|---|---|
 | DuckDB | Yes | Yes | Yes | Yes | Yes | Validate only | No | No | No | No | Local CI |
 | Snowflake | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Manual/scheduled |
 | Other adapters | No | No | No | No | No | No | No | No | No | No | Runtime fail-fast CI with Postgres |

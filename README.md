@@ -131,7 +131,7 @@ The current tested adapter story is:
 - Snowflake: implemented with gated validation
 
 | Adapter | Conditional Hooks | Constraint Helpers | Restore Helpers | Validation |
-|---|---|---|---|
+|---|---|---|---|---|
 | DuckDB | Yes | PK, UNIQUE, NOT NULL, CHECK validation | No | Local CI |
 | Snowflake | Yes | PK, UNIQUE, NOT NULL, CHECK, FK, `RELY` | Backup/restore and Time Travel | Manual/scheduled |
 | Other adapters | No | No | No | Runtime fail-fast CI with Postgres |

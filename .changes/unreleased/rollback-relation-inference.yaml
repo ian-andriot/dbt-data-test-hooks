@@ -1,3 +1,0 @@
-kind: Features
-body: Resolve rollback helper target relations automatically from model hooks and single-relation data test contexts.
-time: 2026-04-15T00:00:00-04:00

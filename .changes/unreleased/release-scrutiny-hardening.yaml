@@ -1,3 +1,0 @@
-kind: Fixes
-body: Tighten Snowflake constraint rerun handling, make DuckDB primary-key detection schema-aware, add baseline materialization regression coverage, complete the deprecated dispatch setup docs, remove the empty package test placeholder, and keep Snowflake validation naming aligned with rollback coverage.
-time: 2026-04-15T00:00:00-04:00

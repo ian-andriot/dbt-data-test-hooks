@@ -19,6 +19,6 @@ jobs:
         uses: actions/checkout@v6
 
       - name: Check links
-        uses: lycheeverse/lychee-action@v2.8.0
+        uses: lycheeverse/lychee-action@v2.9.0
         with:
           args: --no-progress --verbose --root-dir . README.md CONTRIBUTING.md ARCHITECTURE.md CHANGELOG.md
